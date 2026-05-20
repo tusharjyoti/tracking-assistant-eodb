@@ -1,0 +1,3206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="description" content="EoDB Assam Work Tracker — log daily work, track tasks, and generate end-of-day summaries with a built-in assistant." />
+<meta name="theme-color" content="#0f1729" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" type="image/webp" href="eodb-logo.webp" />
+<link rel="apple-touch-icon" href="eodb-logo.webp" />
+<title>EoDB Assam — Work Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Institutional: deep navy ink + warm ivory paper + single saffron accent */
+    --bg:         #f1ece1;            /* warm khadi paper */
+    --bg-2:       #f7f3ea;
+    --canvas:     #fcfaf4;            /* off-white card */
+    --sidebar:    #0f1729;            /* deep navy */
+    --sidebar-2:  #1a2340;
+    --ink:        #0f1729;
+    --ink-2:      #3a4258;
+    --muted:      #8b8675;            /* warm muted */
+    --rule:       #ece6d8;            /* warm hairline */
+    --rule-2:     #ddd5c2;
+    --accent:     #c9701a;            /* saffron — single accent, used sparingly */
+    --accent-soft:#f3d9b8;
+    --accent-ink: #8a4810;            /* darker saffron for text */
+    --star:       #d49a18;
+    --green:      #3d8a55;
+    --red:        #c44343;
+    --orange:     #c9701a;
+    --blue:       #4a6fa1;
+
+    --shadow-sm: 0 1px 2px rgba(15,23,41,.04);
+    --shadow-md: 0 6px 18px -10px rgba(15,23,41,.14), 0 1px 2px rgba(15,23,41,.04);
+    --shadow-lg: 0 22px 50px -30px rgba(15,23,41,.28), 0 4px 10px -8px rgba(15,23,41,.08);
+
+    /* Card pastels — warmed, less candy */
+    --c-blue:   #d6e0ee;  --c-blue-d:   #4a6fa1;
+    --c-peach:  #f6dcc4;  --c-peach-d:  #c9701a;
+    --c-mint:   #d9e8d6;  --c-mint-d:   #3d8a55;
+    --c-pink:   #ecd5d2;  --c-pink-d:   #b4625f;
+    --c-lav:    #ddd8e0;  --c-lav-d:    #6f6580;
+    --c-yellow: #f3e5b8;  --c-yellow-d: #b08820;
+  }
+
+  ::selection { background: var(--accent-soft); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(15,23,41,.12); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(15,23,41,.22); }
+  ::-webkit-scrollbar-track { background: transparent; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss03';
+    background: var(--bg);
+    /* subtle warm-paper grain */
+    background-image:
+      radial-gradient(rgba(139,134,117,.06) 1px, transparent 1px),
+      radial-gradient(rgba(139,134,117,.04) 1px, transparent 1px);
+    background-size: 24px 24px, 12px 12px;
+    background-position: 0 0, 12px 12px;
+    background-attachment: fixed;
+  }
+  button { font-family: inherit; }
+
+  /* ─────────────────────── LOGIN ─────────────────────── */
+  .login-wrap {
+    min-height: 100vh; display: grid; place-items: center;
+    padding: 40px 20px;
+    background:
+      radial-gradient(circle at 15% 20%, #d8e7ff 0%, transparent 35%),
+      radial-gradient(circle at 85% 80%, #ffd6df 0%, transparent 35%),
+      var(--bg);
+  }
+  .login-card {
+    width: 440px; max-width: 100%;
+    background: var(--canvas); border-radius: 28px;
+    padding: 44px 40px 32px;
+    box-shadow: var(--shadow-lg), 0 1px 0 rgba(255,255,255,.7) inset;
+    border: 1px solid rgba(20,24,43,.04);
+    position: relative; overflow: hidden;
+  }
+  .login-card::before {
+    content: ""; position: absolute; top: 0; left: 40px; right: 40px; height: 2px;
+    background: var(--accent);
+  }
+  .login-card .brand-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 28px;
+  }
+  .login-card .seal {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: #fff; border: 1px solid var(--rule);
+    display: grid; place-items: center;
+    position: relative; padding: 4px;
+  }
+  .login-card .seal img { width: 100%; height: 100%; object-fit: contain; }
+  .login-card .seal::after {
+    content: ""; position: absolute; left: 50%; bottom: -8px;
+    transform: translateX(-50%);
+    width: 24px; height: 2px; background: var(--accent);
+  }
+  .login-card .brand-row .nm { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .login-card .brand-row .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .login-card h2 {
+    font-size: 26px; font-weight: 700; margin: 0 0 6px;
+    letter-spacing: -.01em; line-height: 1.2;
+  }
+  .login-card .lede { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: var(--ink-2); margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%; font: inherit; font-size: 14px;
+    background: #f6f7fb; border: 1.5px solid transparent;
+    padding: 13px 16px; border-radius: 12px; color: var(--ink);
+    transition: all .15s ease;
+  }
+  .field input:focus { outline: none; border-color: var(--sidebar); background: #fff; }
+  .submit-btn {
+    width: 100%; background: var(--sidebar); color: #fff;
+    border: none; padding: 14px; font: inherit; font-weight: 700;
+    cursor: pointer; margin-top: 12px; font-size: 14px;
+    border-radius: 12px;
+    transition: all .15s ease;
+    letter-spacing: .01em;
+  }
+  .submit-btn:hover { background: #000; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+  .err {
+    background: #fde8e8; color: #c53030;
+    padding: 10px 14px; font-size: 13px; margin-top: 12px;
+    border-radius: 10px;
+  }
+  .login-foot {
+    margin-top: 24px; padding-top: 18px; border-top: 1px dashed var(--rule-2);
+    font-size: 11.5px; color: var(--muted); line-height: 1.7;
+  }
+  .login-foot b { color: var(--ink-2); font-weight: 600; }
+
+  /* ─────────────────────── APP SHELL ─────────────────────── */
+  .app {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    min-height: 100vh;
+    padding: 22px 22px 22px 22px;
+    gap: 18px;
+  }
+
+  /* sidebar — dark navy rail */
+  .sidebar {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 18px 10px;
+    gap: 14px;
+    background: var(--sidebar);
+    border-radius: 22px;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+  }
+  .sb-seal {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: #fcfaf4;
+    display: grid; place-items: center;
+    margin-bottom: 8px; user-select: none;
+    padding: 4px;
+    position: relative; z-index: 1;
+  }
+  .sb-seal img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .sb-seal::after {
+    content: ""; position: absolute; left: 50%; bottom: -10px;
+    transform: translateX(-50%);
+    width: 24px; height: 2px; background: var(--accent);
+  }
+  .sb-divider { width: 28px; height: 1px; background: rgba(255,255,255,.08); margin: 4px 0 8px; }
+  .sidebar nav { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; position: relative; z-index: 1; }
+  .sb-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: grid; place-items: center; cursor: pointer;
+    background: transparent; border: none;
+    color: rgba(255,255,255,.55); transition: all .15s ease;
+    position: relative;
+  }
+  .sb-icon svg { width: 22px; height: 22px; }
+  .sb-icon::before {
+    content: attr(aria-label);
+    position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%) translateX(-6px);
+    background: var(--sidebar); color: #fff;
+    font-size: 12px; font-weight: 600;
+    padding: 6px 10px; border-radius: 6px;
+    opacity: 0; pointer-events: none;
+    white-space: nowrap; transition: all .15s ease;
+    box-shadow: var(--shadow-md);
+    z-index: 100;
+  }
+  .sb-icon:hover::before { opacity: 1; transform: translateY(-50%) translateX(0); }
+  .sb-icon:hover { color: #fff; background: rgba(255,255,255,.05); }
+  .sb-icon.active {
+    color: var(--sidebar); background: #fcfaf4;
+  }
+  .sb-icon.active::after {
+    content: ""; position: absolute; left: -10px; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 22px; background: var(--accent); border-radius: 0 3px 3px 0;
+  }
+  .sb-spacer { flex: 1; }
+
+  /* canvas */
+  .canvas {
+    background: var(--canvas);
+    border-radius: 24px;
+    padding: 26px 30px 30px;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 22px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--rule);
+    overflow: hidden;
+    position: relative;
+  }
+  .canvas::before {
+    content: ""; position: absolute; top: 0; left: 30px; right: 30px; height: 2px;
+    background: var(--accent);
+  }
+
+  /* topbar */
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center; gap: 24px;
+  }
+  .topbar h1 {
+    font-size: 24px; font-weight: 700; margin: 0;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+  }
+  .topbar .grad {
+    color: var(--ink);
+    position: relative;
+    padding-bottom: 2px;
+    background-image: linear-gradient(transparent 78%, var(--accent-soft) 0);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+  }
+  .topbar .sub-date {
+    font-size: 12.5px; color: var(--muted); margin-top: 4px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .topbar .sub-date .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 0 4px rgba(46,184,106,.18); animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px rgba(46,184,106,.18); } 50% { box-shadow: 0 0 0 8px rgba(46,184,106,0); } }
+  .search {
+    width: 340px; max-width: 100%;
+    position: relative;
+  }
+  .search input {
+    width: 100%; font: inherit; font-size: 13.5px;
+    background: #f4f5fa; border: 1.5px solid transparent;
+    padding: 11px 60px 11px 42px; border-radius: 24px;
+    color: var(--ink); transition: all .2s ease;
+  }
+  .search input::placeholder { color: var(--muted); }
+  .search input:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: 0 0 0 4px rgba(201,112,26,.10); }
+  .search svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+  .search .kbd {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: #fff; border: 1px solid var(--rule-2);
+    font-size: 10.5px; font-weight: 600; color: var(--muted);
+    padding: 3px 7px; border-radius: 6px; pointer-events: none;
+    box-shadow: 0 1px 0 rgba(20,24,43,.04);
+  }
+
+  .top-actions { display: flex; align-items: center; gap: 10px; }
+  .ic-btn {
+    width: 40px; height: 40px; border-radius: 12px;
+    border: none; cursor: pointer;
+    display: grid; place-items: center;
+    background: var(--sidebar); color: #fff;
+    transition: all .15s ease;
+    box-shadow: 0 6px 14px -8px rgba(15,23,41,.5);
+  }
+  .ic-btn:hover { transform: translateY(-1px); background: #000; }
+  .ic-btn:active { transform: translateY(0); }
+  .ic-btn.ghost { background: transparent; color: var(--ink-2); box-shadow: none; }
+  .ic-btn.ghost:hover { background: #f4f5fa; color: var(--ink); transform: none; box-shadow: none; }
+  .ic-btn svg { width: 16px; height: 16px; }
+  .bell-wrap { position: relative; }
+  .bell-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); border: 2px solid #fff; box-shadow: 0 0 0 3px rgba(238,90,90,.18); animation: pulse-red 2s infinite; }
+  @keyframes pulse-red { 0%,100% { box-shadow: 0 0 0 3px rgba(238,90,90,.18); } 50% { box-shadow: 0 0 0 7px rgba(238,90,90,0); } }
+  .me {
+    display: flex; align-items: center; gap: 10px;
+    background: #f4f5fa; border-radius: 30px;
+    padding: 4px 14px 4px 4px;
+    cursor: pointer;
+    transition: all .2s ease;
+    border: 1.5px solid transparent;
+  }
+  .me:hover { background: #fff; border-color: var(--rule-2); box-shadow: var(--shadow-md); }
+  .me .av {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px; color: #fff;
+    position: relative;
+    box-shadow: 0 2px 6px rgba(20,24,43,.18);
+  }
+  .me .av::after {
+    content: ""; position: absolute; bottom: -1px; right: -1px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--green); border: 2px solid #f4f5fa;
+  }
+  .me:hover .av::after { border-color: #fff; }
+  .me .nm { font-size: 13.5px; font-weight: 600; }
+  .me .role { font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1; }
+  .me .stack { display: flex; flex-direction: column; }
+
+  /* content layout */
+  .content {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 26px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .col-main, .col-side {
+    display: flex; flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Mobile assistant toggle (shown only on small screens) */
+  .ai-toggle {
+    display: none;
+    position: fixed; right: 18px; bottom: 18px;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--sidebar); color: #fff; border: none;
+    box-shadow: 0 12px 28px -8px rgba(15,23,41,.4);
+    z-index: 40; cursor: pointer;
+    align-items: center; justify-content: center;
+  }
+  .ai-toggle svg { width: 22px; height: 22px; }
+  .ai-toggle::after {
+    content: ""; position: absolute; top: 6px; right: 6px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--sidebar);
+  }
+
+  /* ───── Responsive breakpoints ───── */
+  @media (max-width: 1180px) {
+    .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .cards { grid-template-columns: 1fr; }
+    .search { width: 240px; }
+  }
+  @media (max-width: 960px) {
+    .app { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+    .sidebar {
+      position: fixed; left: 12px; right: 12px; bottom: 12px;
+      flex-direction: row; padding: 8px 12px; gap: 6px;
+      border-radius: 18px; z-index: 30;
+      box-shadow: 0 16px 36px -10px rgba(15,23,41,.45);
+    }
+    .sidebar nav { flex-direction: row; gap: 4px; margin-top: 0; }
+    .sb-seal { display: none; }
+    .sb-spacer { display: none; }
+    .sb-icon { width: 42px; height: 42px; }
+    .sb-icon::before { display: none; }
+    .sb-icon.active::after { display: none; }
+    .sb-icon.active { background: #fcfaf4; color: var(--sidebar); }
+    .canvas { border-radius: 18px; padding: 18px 16px 96px; }
+    .canvas::before { left: 16px; right: 16px; }
+    .content { grid-template-columns: 1fr; gap: 16px; }
+    .col-side { display: none; }
+    .col-side.mobile-open {
+      display: flex; position: fixed; inset: 0; z-index: 50;
+      padding: 12px; background: rgba(15,23,41,.5);
+      animation: fade .2s ease;
+    }
+    .col-side.mobile-open .side-panel { flex: 1; max-height: 100%; }
+    .ai-toggle { display: flex; bottom: 88px; }
+    .col-side.mobile-open ~ .ai-toggle { display: none; }
+    .topbar { grid-template-columns: 1fr auto; gap: 12px; }
+    .topbar h1 { font-size: 19px; }
+    .topbar .sub-date { font-size: 11px; }
+    .search {
+      grid-column: 1 / -1; width: 100%; order: 3;
+    }
+    .search .kbd { display: none; }
+    .top-actions .me .stack { display: none; }
+    .top-actions .me { padding: 4px; }
+  }
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+    .stat { padding: 12px 14px; }
+    .stat .v { font-size: 22px; }
+    .stat .ic { display: none; }
+    .filter-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; margin: 0 -4px 14px; padding-left: 4px; }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .filter-chips button { white-space: nowrap; flex-shrink: 0; }
+    .ph h2 { font-size: 17px; }
+    .canvas { padding: 16px 14px 96px; }
+    .modal { padding: 24px 22px; border-radius: 16px; }
+    .modal .row.two { grid-template-columns: 1fr; }
+  }
+
+  /* projects header */
+  .ph {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .ph h2 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+  .ph .date { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+  .stats-row {
+    display: grid; grid-template-columns: 1fr auto;
+    align-items: end; gap: 14px; margin-bottom: 16px;
+  }
+  @media (max-width: 720px) { .stats-row { grid-template-columns: 1fr; } .view-toggle { justify-self: end; } }
+  .stats {
+    display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px;
+  }
+  .stat {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 14px 16px;
+    position: relative;
+    transition: all .15s ease;
+  }
+  .stat:hover { border-color: var(--rule-2); box-shadow: var(--shadow-sm); }
+  .stat .v { font-size: 26px; font-weight: 700; line-height: 1; letter-spacing: -.02em; display: block; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+  .stat .l {
+    font-size: 10.5px; color: var(--muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .08em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stat .l::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--blue);
+  }
+  .stat.orange .l::before { background: var(--c-peach-d); }
+  .stat.pink   .l::before { background: var(--c-pink-d); }
+  .stat.green  .l::before { background: var(--c-mint-d); }
+  .stat .ic {
+    position: absolute; top: 14px; right: 14px;
+    width: 28px; height: 28px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: var(--bg-2); color: var(--ink-2);
+    border: 1px solid var(--rule);
+  }
+  .stat .ic svg { width: 13px; height: 13px; }
+
+  .view-toggle {
+    display: flex; gap: 2px;
+    background: #f4f5fa; padding: 4px; border-radius: 12px;
+  }
+  .view-toggle button {
+    width: 32px; height: 32px; border-radius: 8px;
+    border: none; cursor: pointer; background: transparent;
+    color: var(--muted); display: grid; place-items: center;
+    transition: all .15s ease;
+  }
+  .view-toggle button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 4px -2px rgba(20,24,43,.12); }
+  .view-toggle button:hover:not(.on) { color: var(--ink); }
+  .view-toggle button svg { width: 16px; height: 16px; }
+
+  /* card grid */
+  .cards-scroll { flex: 1; overflow-y: auto; padding-right: 4px; }
+  .cards-scroll::-webkit-scrollbar { width: 6px; }
+  .cards-scroll::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 3px; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+  .cards.list-view { grid-template-columns: 1fr; gap: 10px; }
+
+  .card {
+    border-radius: 22px;
+    padding: 18px 18px 16px 22px;
+    background: var(--c-blue);
+    position: relative;
+    transition: transform .25s cubic-bezier(.4,0,.2,1), box-shadow .25s ease;
+    cursor: pointer;
+    min-height: 210px;
+    display: flex; flex-direction: column;
+    animation: cardIn .4s cubic-bezier(.2,.8,.3,1) backwards;
+  }
+  /* (card-top stacking is set on the main .card-top rule below) */
+  .card:nth-child(1) { animation-delay: .02s; }
+  .card:nth-child(2) { animation-delay: .06s; }
+  .card:nth-child(3) { animation-delay: .10s; }
+  .card:nth-child(4) { animation-delay: .14s; }
+  .card:nth-child(5) { animation-delay: .18s; }
+  .card:nth-child(6) { animation-delay: .22s; }
+  .card:nth-child(n+7) { animation-delay: .26s; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  .card::before {
+    content: ""; position: absolute; top: 14px; bottom: 14px; left: 8px;
+    width: 4px; border-radius: 4px;
+    background: rgba(20,24,43,.18);
+  }
+  .card.pri-high::before  { background: var(--red); box-shadow: 0 0 12px rgba(238,90,90,.5); }
+  .card.pri-medium::before{ background: var(--c-peach-d); }
+  .card.pri-low::before   { background: var(--c-mint-d); }
+  .card::after { display: none; }
+  .card > * { position: relative; z-index: 1; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 20px 36px -22px rgba(15,23,41,.25), 0 0 0 1px var(--rule-2); }
+  .card.c-blue   { background: var(--c-blue); }
+  .card.c-peach  { background: var(--c-peach); }
+  .card.c-mint   { background: var(--c-mint); }
+  .card.c-pink   { background: var(--c-pink); }
+  .card.c-lav    { background: var(--c-lav); }
+  .card.c-yellow { background: var(--c-yellow); }
+  .card.done { opacity: .72; }
+  .card.done .c-title { text-decoration: line-through; opacity: .55; }
+
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    padding: 4px 9px; border-radius: 20px;
+    background: rgba(255,255,255,.7); color: var(--ink-2);
+    backdrop-filter: blur(4px);
+    flex-shrink: 0; white-space: nowrap;
+  }
+  .status-badge::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--muted);
+  }
+  .status-badge.s-pending::before  { background: var(--c-pink-d); }
+  .status-badge.s-progress::before { background: var(--c-peach-d); animation: pulse-amber 2s infinite; }
+  .status-badge.s-done::before     { background: var(--c-mint-d); }
+  @keyframes pulse-amber { 0%,100% { box-shadow: 0 0 0 0 rgba(244,162,97,.5); } 50% { box-shadow: 0 0 0 5px rgba(244,162,97,0); } }
+
+  .card-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; color: var(--ink-2); font-weight: 500;
+    margin-bottom: 18px;
+    position: relative; z-index: 5; /* keep popover above the card-body */
+  }
+  .menu-wrap { position: relative; display: inline-flex; }
+  .menu-btn-card {
+    background: rgba(255,255,255,.5); border: none; cursor: pointer;
+    width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; color: var(--ink);
+    padding: 0;
+  }
+  .menu-btn-card:hover { background: rgba(255,255,255,.85); }
+  .menu-btn-card svg { width: 14px; height: 14px; }
+  .menu-pop {
+    position: absolute; right: 0; top: calc(100% + 6px);
+    background: #fff; border-radius: 10px; padding: 6px;
+    box-shadow: 0 10px 30px -8px rgba(15,23,41,.25), 0 0 0 1px var(--rule);
+    z-index: 20;
+    min-width: 168px; width: max-content; max-width: 220px;
+    display: none;
+    flex-direction: column; align-items: stretch;
+  }
+  .menu-pop.open { display: flex; }
+  .menu-pop button {
+    width: 100%; text-align: left; padding: 8px 10px;
+    background: none; border: none; cursor: pointer;
+    font: inherit; font-size: 13px; color: var(--ink-2);
+    border-radius: 6px; white-space: nowrap;
+  }
+  .menu-pop button:hover { background: #f4f5fa; color: var(--ink); }
+  .menu-pop button.danger { color: var(--red); }
+  .menu-pop button.danger:hover { background: rgba(196,67,67,.08); }
+
+  .card-body { flex: 1; display: flex; flex-direction: column; }
+  .c-title {
+    font-size: 17px; font-weight: 700; text-align: center;
+    margin: 0 0 4px; letter-spacing: -.01em;
+    line-height: 1.3;
+  }
+  .c-sub {
+    font-size: 12.5px; color: var(--ink-2); text-align: center;
+    margin: 0 0 18px; opacity: .8;
+  }
+  /* In list view (single column, full width) use left-aligned text — looks weird centered at width */
+  .cards.list-view .c-title,
+  .cards.list-view .c-sub { text-align: left; }
+  .cards.list-view .card { min-height: 0; padding: 14px 18px 12px 22px; }
+  .cards.list-view .card-body { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; }
+  .cards.list-view .c-title { grid-column: 1; }
+  .cards.list-view .c-sub { grid-column: 1; margin-bottom: 0; }
+  .cards.list-view .progress-label,
+  .cards.list-view .progress-track { display: none; }
+  .cards.list-view .card-foot { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; align-items: center; gap: 12px; }
+
+  .progress-label {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; color: var(--ink-2); font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .progress-label .pct { font-weight: 700; color: var(--ink); }
+  .progress-track {
+    height: 6px; background: rgba(255,255,255,.6); border-radius: 4px;
+    overflow: hidden; margin-bottom: 16px;
+    box-shadow: inset 0 1px 2px rgba(20,24,43,.06);
+  }
+  .progress-fill {
+    height: 100%; background: var(--ink); border-radius: 4px;
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    position: relative;
+  }
+  .progress-fill::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.45) 50%, transparent 100%);
+    animation: shimmer 2.4s infinite;
+  }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .card.c-blue   .progress-fill { background: var(--c-blue-d); }
+  .card.c-peach  .progress-fill { background: var(--c-peach-d); }
+  .card.c-mint   .progress-fill { background: var(--c-mint-d); }
+  .card.c-pink   .progress-fill { background: var(--c-pink-d); }
+  .card.c-lav    .progress-fill { background: var(--c-lav-d); }
+  .card.c-yellow .progress-fill { background: var(--c-yellow-d); }
+
+  .card-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: auto;
+  }
+  .av-stack { display: flex; align-items: center; }
+  .av-stack .av {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid #fff;
+    display: grid; place-items: center;
+    font-size: 10px; font-weight: 700; color: #fff;
+    margin-left: -8px;
+  }
+  .av-stack .av:first-child { margin-left: 0; }
+  .av-stack .av.plus {
+    background: #fff; color: var(--ink);
+    cursor: pointer; font-size: 14px;
+  }
+  .card.c-blue   .av-stack .av.plus { color: var(--c-blue-d); }
+  .card.c-peach  .av-stack .av.plus { color: var(--c-peach-d); }
+  .card.c-mint   .av-stack .av.plus { color: var(--c-mint-d); }
+  .card.c-pink   .av-stack .av.plus { color: var(--c-pink-d); }
+  .card.c-lav    .av-stack .av.plus { color: var(--c-lav-d); }
+  .card.c-yellow .av-stack .av.plus { color: var(--c-yellow-d); }
+  .pill {
+    background: rgba(255,255,255,.7); border-radius: 20px;
+    padding: 6px 14px; font-size: 11.5px; font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* skeleton cards (shown while tasks load from Repo) */
+  .card.skeleton {
+    background: #fff; cursor: default; pointer-events: none;
+    border: 1px solid var(--rule); animation: skeleton-pulse 1.4s ease-in-out infinite;
+  }
+  .card.skeleton::before { display: none; }
+  .sk-line { height: 10px; border-radius: 5px; background: var(--rule); margin-bottom: 10px; }
+  .sk-line.w40 { width: 40%; }
+  .sk-line.w70 { width: 70%; height: 14px; }
+  .sk-line.w55 { width: 55%; }
+  .sk-progress { height: 6px; background: var(--rule); border-radius: 4px; margin: 18px 0; }
+  .sk-foot { display: flex; justify-content: space-between; margin-top: auto; }
+  .sk-avs { width: 50px; height: 24px; border-radius: 12px; background: var(--rule); }
+  .sk-pill { width: 72px; height: 22px; border-radius: 12px; background: var(--rule); }
+  @keyframes skeleton-pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+
+  .empty-cards {
+    grid-column: 1 / -1;
+    text-align: center; padding: 64px 24px;
+    color: var(--muted); font-size: 13.5px;
+    background: #fff;
+    border: 1.5px dashed var(--rule-2);
+    border-radius: 16px;
+  }
+  .empty-cards b { color: var(--ink); display: block; margin-bottom: 6px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+  .empty-cards::before {
+    content: ""; display: block; width: 32px; height: 2px;
+    background: var(--accent); margin: 0 auto 18px; border-radius: 2px;
+  }
+
+  /* tabs (in main col) */
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 14px;
+    background: #f4f5fa; padding: 4px; border-radius: 14px;
+    width: fit-content; max-width: 100%; overflow-x: auto;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button {
+    background: transparent; border: none; cursor: pointer;
+    padding: 8px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    transition: all .2s ease;
+  }
+  .tabs button.on {
+    background: #fff; color: var(--ink);
+    box-shadow: 0 2px 6px -2px rgba(20,24,43,.12), 0 1px 0 rgba(255,255,255,.5) inset;
+  }
+  .tabs button:hover:not(.on) { color: var(--ink); }
+
+  .toolbar-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 14px; flex-wrap: wrap; row-gap: 10px;
+  }
+  .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ghost-btn {
+    background: transparent; border: 1px solid var(--rule-2);
+    padding: 6px 14px; font: inherit; font-size: 12px; font-weight: 600;
+    color: var(--ink-2); cursor: pointer; border-radius: 16px;
+    transition: all .15s ease;
+  }
+  .ghost-btn:hover, .ghost-btn[aria-pressed="true"] { background: var(--sidebar); color: #fff; border-color: var(--sidebar); }
+  .sort-wrap {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .sort-wrap select {
+    font: inherit; font-size: 12.5px; font-weight: 500;
+    color: var(--ink); background: #fff;
+    border: 1px solid var(--rule-2); border-radius: 8px;
+    padding: 5px 26px 5px 10px; cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%238b8675' d='M5 6L0 0h10z'/></svg>");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  .sort-wrap select:focus { outline: none; border-color: var(--accent); }
+
+  /* bulk action bar */
+  .bulk-bar {
+    position: sticky; bottom: 0; z-index: 5;
+    margin-top: 12px;
+    background: var(--sidebar); color: #fff;
+    border-radius: 14px;
+    padding: 12px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+    box-shadow: 0 14px 30px -10px rgba(15,23,41,.45);
+    animation: rise .25s ease;
+  }
+  @media (max-width: 960px) { .bulk-bar { position: fixed; left: 12px; right: 12px; bottom: 80px; } }
+  .bulk-count { font-size: 13.5px; font-weight: 500; }
+  .bulk-count b { font-weight: 700; }
+  .bulk-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bulk-actions button {
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
+    color: #fff; font: inherit; font-size: 12.5px; font-weight: 600;
+    padding: 6px 14px; border-radius: 10px; cursor: pointer;
+    transition: all .15s ease;
+  }
+  .bulk-actions button:hover { background: rgba(255,255,255,.18); }
+  .bulk-actions button.danger { background: var(--red); border-color: var(--red); }
+  .bulk-actions button.danger:hover { background: #a83838; }
+  .bulk-actions button.ghost { background: transparent; border-color: rgba(255,255,255,.2); }
+
+  /* select checkbox on cards */
+  .select-check {
+    position: absolute; top: 14px; left: 14px;
+    width: 22px; height: 22px; border-radius: 6px;
+    background: #fff; border: 1.5px solid var(--rule-2);
+    display: grid; place-items: center;
+    font-size: 13px; font-weight: 700; color: #fff;
+    cursor: pointer; z-index: 2;
+    transition: all .15s ease;
+  }
+  .select-check.on { background: var(--sidebar); border-color: var(--sidebar); }
+  .card.in-select { padding-left: 44px; cursor: pointer; }
+  .card.in-select::before { left: 38px; }
+  .card.is-selected { outline: 2px solid var(--sidebar); outline-offset: 2px; }
+  .card.in-select .menu-wrap { display: none; }
+
+  .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .scope-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    background: rgba(201,112,26,.08);
+    border: 1px solid var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    font-size: 13px; color: var(--ink-2);
+  }
+  .scope-banner b { color: var(--ink); font-weight: 700; }
+  .scope-exit {
+    background: var(--sidebar); color: #fff; border: none;
+    padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    transition: all .15s ease;
+  }
+  .scope-exit:hover { background: #000; }
+  .filter-chips button {
+    background: transparent; border: 1px solid var(--rule-2);
+    padding: 5px 12px; border-radius: 16px; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 500;
+    color: var(--ink-2); transition: all .12s ease;
+  }
+  .filter-chips button.on { background: var(--sidebar); color: #fff; border-color: var(--sidebar); }
+  .filter-chips button:hover:not(.on) { background: #f4f5fa; color: var(--ink); }
+
+  /* ─────────────────── RIGHT PANEL (AI assistant) ─────────────────── */
+  .side-panel {
+    background: var(--canvas);
+    display: flex; flex-direction: column;
+    min-height: 0;
+    border-radius: 20px;
+    border: 1px solid var(--rule);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    position: relative;
+  }
+  .side-panel::before {
+    content: ""; position: absolute; top: 0; left: 18px; right: 18px; height: 2px;
+    background: var(--accent);
+  }
+  .side-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 4px 14px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 4px;
+    position: relative;
+  }
+  .side-head h3 {
+    font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .side-head h3 .ai-dot {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--sidebar);
+    color: #fff; display: grid; place-items: center;
+    font-size: 12px; font-weight: 800;
+    border: 1px solid rgba(255,255,255,.08);
+    position: relative;
+  }
+  .side-head h3 .ai-dot::after {
+    content: ""; position: absolute; bottom: -3px; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 2px; background: var(--accent);
+  }
+  .side-head h3 .stat-line {
+    display: block; font-size: 10.5px; font-weight: 500; color: var(--muted);
+    margin-top: 2px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .side-head h3 .stat-line::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  .side-head .right { display: flex; gap: 4px; }
+  .side-head button.ic {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: transparent; border: none; cursor: pointer;
+    color: var(--ink-2); display: grid; place-items: center;
+    transition: all .15s ease;
+  }
+  .side-head button.ic:hover { background: #f4f5fa; color: var(--ink); transform: translateY(-1px); }
+  .side-head button.ic svg { width: 14px; height: 14px; }
+  .side-pad { padding: 16px 14px 0; position: relative; }
+
+  .msgs-area {
+    flex: 1; overflow-y: auto;
+    padding: 4px 14px 12px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .msgs-area::-webkit-scrollbar { width: 6px; }
+  .msgs-area::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 3px; }
+
+  .msg-row {
+    display: grid;
+    grid-template-columns: 38px 1fr auto;
+    gap: 12px;
+    padding: 12px 12px;
+    border-radius: 14px;
+    align-items: start;
+    transition: background .12s ease;
+  }
+  .msg-row.highlight {
+    background: #fff;
+    box-shadow: 0 10px 24px -16px rgba(28,34,54,.15), 0 1px 2px rgba(28,34,54,.04);
+    border: 1px solid var(--rule);
+  }
+  .msg-row .av {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 13px; font-weight: 700; color: #fff;
+  }
+  .msg-row .mid { min-width: 0; }
+  .msg-row .nm { font-size: 13.5px; font-weight: 700; margin-bottom: 2px; }
+  .msg-row .preview {
+    font-size: 12.5px; color: var(--muted); line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .msg-row .right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .msg-row .star {
+    background: transparent; border: none; cursor: pointer; padding: 0;
+    color: var(--rule-2);
+  }
+  .msg-row .star svg { width: 16px; height: 16px; }
+  .msg-row.highlight .star { color: var(--star); }
+  .msg-row .dt { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .msg-row.user .av { background: var(--sidebar); }
+  .msg-row.bot  .av { background: var(--sidebar); border: 1px solid var(--accent); }
+  .msg-row.action {
+    background: #f6f7fb;
+    border-radius: 10px;
+    padding: 8px 12px;
+    grid-template-columns: 20px 1fr;
+    font-size: 12px;
+    color: var(--ink-2);
+    margin: 2px 0;
+  }
+  .msg-row.action .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--c-mint-d);
+    margin-top: 7px;
+  }
+  .msg-row.action b { color: var(--ink); }
+
+  .typing-dots { display: inline-flex; gap: 4px; align-items: center; padding: 6px 0; }
+  .typing-dots span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--c-lav-d); animation: blink 1.2s infinite ease-in-out;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: .2s; }
+  .typing-dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100% { opacity: .3; } 40% { opacity: 1; } }
+
+  .compose-bar {
+    padding: 12px 14px 12px;
+    border-top: 1px solid var(--rule);
+    background: #fff;
+  }
+  .compose-bar form {
+    display: flex; align-items: center; gap: 8px;
+    background: #f4f5fa; border-radius: 16px;
+    padding: 4px 4px 4px 16px;
+    border: 1.5px solid transparent;
+    transition: all .2s ease;
+  }
+  .compose-bar form:focus-within {
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(201,112,26,.10);
+  }
+  .compose-bar textarea {
+    flex: 1; font: inherit; font-size: 13px;
+    background: transparent; border: none; resize: none;
+    padding: 10px 0; color: var(--ink); line-height: 1.4;
+    max-height: 80px; min-height: 22px;
+  }
+  .compose-bar textarea:focus { outline: none; }
+  .compose-bar .send {
+    width: 36px; height: 36px; border-radius: 12px;
+    background: var(--sidebar); color: #fff; border: none; cursor: pointer;
+    display: grid; place-items: center;
+    transition: all .15s ease;
+  }
+  .compose-bar .send:hover:not(:disabled) { background: #000; transform: translateY(-1px); }
+  .compose-bar .send:disabled { opacity: .5; cursor: not-allowed; }
+  .compose-bar .send svg { width: 14px; height: 14px; }
+  .suggest-chips {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    padding: 0 14px 10px;
+  }
+  .suggest-chips button {
+    background: #fff; border: 1px solid var(--rule-2);
+    padding: 6px 12px; font: inherit; font-size: 11.5px; font-weight: 500;
+    color: var(--ink-2); cursor: pointer; border-radius: 20px;
+    transition: all .15s ease;
+  }
+  .suggest-chips button:hover {
+    background: var(--sidebar); color: #fff; border-color: var(--sidebar);
+  }
+
+  /* team view */
+  .team-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .team-card {
+    background: #f6f7fb; border-radius: 16px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: all .15s ease;
+    border: 1px solid transparent;
+  }
+  .team-card:hover { background: #fff; border-color: var(--rule-2); box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+  .team-card .row1 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .team-card .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; }
+  .team-card .nm { font-size: 14px; font-weight: 700; }
+  .team-card .rl { font-size: 11px; color: var(--muted); }
+  .team-card .bars { display: flex; gap: 3px; margin-bottom: 10px; }
+  .team-card .bar { height: 6px; flex: 1; background: var(--rule-2); border-radius: 3px; }
+  .team-card .bar.fill { background: var(--c-mint-d); }
+  .team-card .nums { display: flex; gap: 18px; font-size: 11px; color: var(--muted); }
+  .team-card .nums b { font-weight: 700; color: var(--ink); font-size: 15px; display: block; }
+
+  /* modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(28,34,54,.45);
+    display: grid; place-items: center; z-index: 50; padding: 24px;
+    animation: fade .2s ease; backdrop-filter: blur(2px);
+  }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: #fff; width: 560px; max-width: 100%;
+    max-height: 86vh; overflow: auto;
+    border-radius: 20px;
+    padding: 32px 36px;
+    box-shadow: 0 24px 64px -20px rgba(28,34,54,.4);
+  }
+  .modal h3 { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
+  .modal .meta-line { font-size: 12px; color: var(--muted); margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+  .modal pre {
+    font: inherit; font-size: 13px; line-height: 1.6;
+    white-space: pre-wrap; color: var(--ink-2);
+    background: #f6f7fb; padding: 16px; border-radius: 12px;
+    margin: 0 0 18px;
+  }
+  .modal .row { display: grid; gap: 6px; margin-bottom: 12px; }
+  .modal .row.two { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal label { font-size: 11px; font-weight: 600; color: var(--ink-2); }
+  .modal input, .modal textarea, .modal select {
+    width: 100%; font: inherit; font-size: 13.5px;
+    background: #f6f7fb; border: 1.5px solid transparent;
+    padding: 10px 14px; border-radius: 10px; color: var(--ink);
+  }
+  .modal input:focus, .modal textarea:focus, .modal select:focus {
+    outline: none; border-color: var(--sidebar); background: #fff;
+  }
+  .modal textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .modal-actions button {
+    background: #f4f5fa; border: none; padding: 10px 18px;
+    font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; border-radius: 10px; color: var(--ink-2);
+  }
+  .modal-actions button.primary { background: var(--sidebar); color: #fff; }
+  .modal-actions button:hover { background: #ebedf3; }
+  .modal-actions button.primary:hover { background: #000; }
+
+  .fade-in { animation: rise .35s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ─────────────────── TOASTS ─────────────────── */
+  .toast-stack {
+    position: fixed; bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: flex; flex-direction: column-reverse; gap: 8px;
+    pointer-events: none;
+    max-width: calc(100% - 32px);
+  }
+  @media (max-width: 960px) { .toast-stack { bottom: 90px; } }
+  .toast {
+    background: var(--sidebar); color: #fff;
+    padding: 12px 18px; border-radius: 12px;
+    font-size: 13px; font-weight: 500;
+    box-shadow: 0 14px 30px -10px rgba(15,23,41,.5);
+    display: flex; align-items: center; gap: 14px;
+    pointer-events: auto;
+    animation: toast-in .25s cubic-bezier(.2,.8,.3,1);
+    max-width: 480px;
+  }
+  .toast.leaving { animation: toast-out .2s ease forwards; }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error   { border-left: 3px solid var(--red); }
+  .toast.info    { border-left: 3px solid var(--accent); }
+  .toast button {
+    background: transparent; border: 1px solid rgba(255,255,255,.25);
+    color: #fff; font: inherit; font-size: 12px; font-weight: 600;
+    padding: 5px 12px; border-radius: 8px; cursor: pointer;
+    white-space: nowrap; transition: all .15s ease;
+  }
+  .toast button:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.4); }
+  @keyframes toast-in  { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  @keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+
+  /* Confirm dialog uses .modal-bg / .modal */
+  .modal.confirm {
+    width: 400px; padding: 28px 30px;
+  }
+  .modal.confirm h3 { font-size: 17px; margin-bottom: 8px; }
+  .modal.confirm p { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; margin: 0 0 20px; }
+  .modal.confirm .modal-actions button.danger {
+    background: var(--red); color: #fff;
+  }
+  .modal.confirm .modal-actions button.danger:hover { background: #a83838; }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+  }
+
+  /* Print — EOD summary only */
+  @media print {
+    body { background: #fff; }
+    body * { visibility: hidden; }
+    .modal-bg, .modal-bg * { visibility: visible; }
+    .modal-bg {
+      position: static; background: transparent; padding: 0; display: block;
+    }
+    .modal {
+      box-shadow: none; max-height: none; border: none;
+      width: 100%; padding: 0;
+    }
+    .modal-actions, .meta-line { display: none; }
+    .modal h3 {
+      font-size: 18pt; border-bottom: 1px solid #333; padding-bottom: 6pt; margin-bottom: 12pt;
+    }
+    .modal pre {
+      background: #fff; padding: 0; font-size: 10.5pt; line-height: 1.5;
+      white-space: pre-wrap;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ─────────────────────────────────────────────────────────────
+   EoDB Assam — Work Tracker (free local AI build, themed UI)
+   ───────────────────────────────────────────────────────────── */
+
+/* ────────── Supabase connection ────────── */
+const SUPABASE_URL = 'https://vidsztajldbegjiklzqw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_i2FgXQblF5x6JuqrolFIHA_W7YE3vJ1';
+const EMAIL_DOMAIN = '@eodb.local'; // username gets this suffix to form the Supabase Auth email
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+});
+
+/* Profile cache (filled at login + boot). Replaces the static ACCOUNTS array. */
+let PROFILES = []; // [{ id, username, name, role, color, admin }]
+
+const STORE_KEY   = 'eodb_tasks_v4';
+const SESSION_KEY = 'eodb_session_v4';
+const CHAT_KEY    = 'eodb_chat_v3';
+const SCHEMA_VERSION = 1;
+// One-time cleanup of older-version data
+['eodb_tasks_v2','eodb_session_v2','eodb_chat_v1','eodb_tasks_v3','eodb_session_v3','eodb_chat_v2'].forEach(k => {
+  try { Object.keys(localStorage).forEach(key => { if (key === k || key.startsWith(k + ':')) localStorage.removeItem(key); }); } catch {}
+});
+const CARD_COLORS = ['c-blue','c-peach','c-mint','c-pink','c-lav','c-yellow'];
+
+const safeParse = (raw, fallback) => { try { return raw == null ? fallback : JSON.parse(raw); } catch { return fallback; } };
+const safeWrite = (key, val) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+    try {
+      let total = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i); total += (k.length + (localStorage.getItem(k)||'').length);
+      }
+      if (total > 4_000_000 && !window.__storageWarned) {
+        window.__storageWarned = true;
+        if (typeof toast === 'function') toast('Storage nearing browser limit (4 MB used). Consider exporting & clearing old tasks.', { variant: 'error', duration: 8000 });
+      }
+    } catch {}
+    return true;
+  } catch (e) {
+    console.warn('Storage write failed', e);
+    if (typeof toast === 'function') toast('Local storage is full. Export your data and clear chat history.', { variant: 'error', duration: 8000 });
+    return false;
+  }
+};
+
+/* ───────────────────────────────────────────────────────────────────────
+   API CONTRACT  —  swap-in target for the backend
+   ───────────────────────────────────────────────────────────────────────
+   All data access flows through `Repo`. Each method returns a Promise.
+   The in-memory `store` is the canonical cache that render() reads from.
+   On boot, Repo populates the store from localStorage; mutations write
+   through to Repo (which persists). When the backend lands, only the
+   bodies of Repo methods change — every UI callsite stays the same.
+
+   Endpoints to match (suggested):
+     POST   /auth/login              { username, password } → { user, token }
+     POST   /auth/logout
+     GET    /auth/me                 → { user } | 401
+
+     GET    /tasks?userId=:id        → Task[]
+     POST   /tasks                   { task } → Task
+     PATCH  /tasks/:id               { patch } → Task
+     DELETE /tasks/:id               → { ok }
+     PUT    /tasks                   Task[]   (bulk replace, optional)
+
+     GET    /chat/:userId            → Message[]
+     POST   /chat/:userId            { message } → Message
+     DELETE /chat/:userId
+
+     GET    /team/workload           → { byUser: {...} }     (admin)
+
+   Task schema (v1):
+     { id: uuid, userId, name, description, status: 'pending'|'progress'|'done',
+       priority: 'low'|'medium'|'high', hours, date: ISODate, notes,
+       color, createdAt: ms, updatedAt: ms, version: 1 }
+   ─────────────────────────────────────────────────────────────────── */
+
+/* ─── Row mappers (Supabase snake_case ↔ app camelCase) ─── */
+const toRow = (t) => ({
+  id: t.id, user_id: t.userId,
+  name: t.name, description: t.description || '',
+  status: t.status, priority: t.priority,
+  hours: parseFloat(t.hours) || 0,
+  date: t.date, notes: t.notes || '', color: t.color || 'c-blue',
+  version: t.version || 1,
+  created_at: t.createdAt ? new Date(t.createdAt).toISOString() : new Date().toISOString(),
+  updated_at: t.updatedAt ? new Date(t.updatedAt).toISOString() : new Date().toISOString(),
+});
+const fromRow = (r) => ({
+  id: r.id, userId: r.user_id,
+  name: r.name, description: r.description || '',
+  status: r.status, priority: r.priority,
+  hours: r.hours == null ? '' : r.hours,
+  date: r.date, notes: r.notes || '', color: r.color || 'c-blue',
+  version: r.version || 1,
+  createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
+  updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : Date.now(),
+});
+
+const Repo = {
+  /* TASKS — pulls everything visible to the signed-in user (RLS limits the rows) */
+  async listTasks() {
+    const { data, error } = await sb.from('tasks').select('*').order('date', { ascending: false });
+    if (error) { console.warn('listTasks failed', error); return []; }
+    return (data || []).map(fromRow);
+  },
+
+  /* Diff-based save: compares the incoming array vs the in-memory snapshot
+     and issues the minimum set of insert / update / delete operations. */
+  async saveAllTasks(tasks) {
+    const prev = Repo._snapshot || [];
+    const prevMap = new Map(prev.map(t => [t.id, t]));
+    const nextMap = new Map(tasks.map(t => [t.id, t]));
+    const ops = [];
+    // deletes
+    for (const [id] of prevMap) if (!nextMap.has(id)) {
+      ops.push(sb.from('tasks').delete().eq('id', id));
+    }
+    // inserts + updates
+    for (const [id, t] of nextMap) {
+      const old = prevMap.get(id);
+      if (!old) ops.push(sb.from('tasks').insert(toRow(t)));
+      else if (JSON.stringify(old) !== JSON.stringify(t)) {
+        ops.push(sb.from('tasks').update(toRow(t)).eq('id', id));
+      }
+    }
+    Repo._snapshot = tasks.map(t => ({ ...t }));
+    if (!ops.length) return true;
+    const results = await Promise.all(ops);
+    const failed = results.filter(r => r.error);
+    if (failed.length) {
+      console.warn('saveAllTasks: some ops failed', failed.map(r => r.error));
+      if (typeof toast === 'function') toast(`Couldn't sync ${failed.length} change${failed.length===1?'':'s'} to the server.`, { variant: 'error' });
+    }
+    return failed.length === 0;
+  },
+  _snapshot: [],
+
+  /* CHAT — kept per-device in localStorage (lightweight, ephemeral) */
+  async listChat(uid) { return safeParse(localStorage.getItem(CHAT_KEY + ':' + uid), []); },
+  async saveChat(uid, chat) { return safeWrite(CHAT_KEY + ':' + uid, chat); },
+
+  /* SESSION — Supabase Auth owns this; these are no-ops for compatibility */
+  async getSession() {
+    const { data } = await sb.auth.getSession();
+    return data.session?.user ? store.session : null;
+  },
+  async setSession(s) { return true; }, // managed by supabase-js
+
+  /* PROFILES — fetched at boot and after login */
+  async loadProfiles() {
+    const { data, error } = await sb.from('profiles').select('*');
+    if (error) { console.warn('loadProfiles failed', error); return []; }
+    PROFILES = data.map(p => ({ id: p.id, username: p.username, name: p.name, role: p.role, color: p.color, admin: !!p.admin }));
+    return PROFILES;
+  },
+
+  /* AUTH — username → "username@eodb.local" then password sign-in */
+  async login(username, password) {
+    const u = (username || '').toLowerCase().trim();
+    if (!u || !password) return { ok: false, error: 'Username and password are required.' };
+    const email = u.includes('@') ? u : (u + EMAIL_DOMAIN);
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error || !data?.user) return { ok: false, error: 'Invalid username or password.' };
+    await Repo.loadProfiles();
+    const profile = PROFILES.find(p => p.id === data.user.id);
+    if (!profile) return { ok: false, error: 'Profile not found. Contact your administrator.' };
+    return { ok: true, user: profile };
+  },
+
+  async logout() { await sb.auth.signOut(); },
+};
+
+/* In-memory store — render() reads from here */
+const store = {
+  tasks: [],
+  chatByUser: {},
+  session: null,
+  loading: { tasks: true, chat: false },
+};
+
+/* Sync façade — same signatures as before, but now backed by `store` */
+const loadTasks = () => store.tasks;
+const saveTasks = (t) => { store.tasks = t; Repo.saveAllTasks(t); return true; };
+const loadSession = () => store.session;
+const saveSession = (s) => { store.session = s; Repo.setSession(s); };
+const loadChat = (uid) => store.chatByUser[uid] || [];
+const saveChat = (uid, c) => { store.chatByUser[uid] = c; Repo.saveChat(uid, c); return true; };
+
+/* Helpers for the new schema */
+const now = () => Date.now();
+const newId = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'tsk_' + Math.random().toString(36).slice(2, 11);
+const touch = (task) => { task.updatedAt = now(); task.version = SCHEMA_VERSION; return task; };
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const fmtMonthYear = () => new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+const fmtCardDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtShortDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const uid = () => newId(); // legacy alias; backed by crypto.randomUUID
+const initials = (name) => name.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase();
+
+/* Resolves the signed-in user from the in-memory PROFILES cache.
+   Called after boot() has loaded the Supabase session + profiles. */
+function resolveSession() {
+  return store.session || null;
+}
+
+/* Tasks are now sourced from Supabase. Keep skeleton during initial load. */
+store.tasks = [];
+store.session = null;
+store.loading.tasks = true;
+
+const state = {
+  user: resolveSession(),
+  view: 'today',
+  filter: 'all',
+  modal: null,
+  loginError: '',
+  chat: [],
+  aiBusy: false,
+  cardLayout: 'grid',
+  openMenu: null,
+  searchQuery: '',
+  sort: 'date-desc',
+  selectMode: false,
+  selectedIds: new Set(),
+  viewAs: 'me', // admin-only: 'me' | 'all' | <userId>  (non-admins are always 'me')
+  ctx: { lastIntent: null, lastList: null, lastTaskId: null },
+  mobileAiOpen: false,
+  pendingUndo: null,
+  bootError: null,
+};
+// (chat is loaded inside boot() after the Supabase session resolves)
+
+/* Schema migration: run AFTER boot loads tasks into store */
+function migrateTasks() {
+  const tasks = store.tasks;
+  let dirty = false;
+  tasks.forEach((t, i) => {
+    if (!t.color)     { t.color = CARD_COLORS[i % CARD_COLORS.length]; dirty = true; }
+    if (!t.createdAt) { t.createdAt = Date.now() - (tasks.length - i) * 1000; dirty = true; }
+    if (!t.updatedAt) { t.updatedAt = t.createdAt; dirty = true; }
+    if (!t.version)   { t.version = SCHEMA_VERSION; dirty = true; }
+  });
+  if (dirty) saveTasks(tasks);
+}
+
+const app = document.getElementById('app');
+function render() {
+  app.innerHTML = state.user ? dashboard() : loginPage();
+  bind();
+  scrollChat();
+}
+
+/* ═══════════════════════ ICONS ═══════════════════════ */
+const I = {
+  menu:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>`,
+  home:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2z"/></svg>`,
+  user:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>`,
+  chat:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-12 7l-5 1 1-4a8 8 0 1 1 16-4z"/></svg>`,
+  doc:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
+  clock:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+  gear:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1A2 2 0 1 1 4.3 17l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.7 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1A2 2 0 1 1 7 4.3l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1A2 2 0 1 1 19.7 7l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.7" y2="16.7"/></svg>`,
+  plus:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  bell:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>`,
+  list:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>`,
+  grid:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>`,
+  dots:   `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>`,
+  dotsV:  `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18" r="1.6"/></svg>`,
+  send:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor"/></svg>`,
+  star:   `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15 9 22 9.3 17 14 18.5 21 12 17.3 5.5 21 7 14 2 9.3 9 9"/></svg>`,
+  starO:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15 9 22 9.3 17 14 18.5 21 12 17.3 5.5 21 7 14 2 9.3 9 9"/></svg>`,
+  refresh:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.8-3.4L23 10M1 14l4.7 4.4A9 9 0 0 0 20.5 15"/></svg>`,
+};
+
+/* ═══════════════════════ LOGIN ═══════════════════════ */
+function loginPage() {
+  return `
+    <div class="login-wrap">
+      <form class="login-card fade-in" id="loginForm" autocomplete="on">
+        <div class="brand-row">
+          <div class="seal"><img src="eodb-logo.webp" alt="EoDB Assam" /></div>
+          <div>
+            <div class="nm">EoDB Assam</div>
+            <div class="sub">Work Tracker</div>
+          </div>
+        </div>
+        <h2>Welcome back.</h2>
+        <p class="lede">Sign in to access your dashboard and AI assistant.</p>
+        <div class="field">
+          <label for="u">Username</label>
+          <input id="u" name="username" required autocomplete="username" autofocus placeholder="Enter your username" />
+        </div>
+        <div class="field">
+          <label for="p">Password</label>
+          <input id="p" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <button class="submit-btn" type="submit">Sign in</button>
+        ${state.loginError ? `<div class="err">${state.loginError}</div>` : ''}
+        <div class="login-foot">
+          Authorized personnel only · Industries &amp; Commerce Dept., Government of Assam.<br>
+          Contact your administrator if you don't have credentials.
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+/* ═══════════════════════ DASHBOARD ═══════════════════════ */
+function dashboard() {
+  const u = state.user;
+  return `
+    <div class="app fade-in">
+      ${sidebar()}
+      <div class="canvas">
+        ${topbar()}
+        <div class="content">
+          <div class="col-main">
+            ${projectsHeader()}
+            ${state.view !== 'team' ? scopeBanner() : ''}
+            ${state.view === 'team' ? teamView() : workView()}
+          </div>
+          <div class="col-side${state.mobileAiOpen?' mobile-open':''}" data-mobile-side>
+            ${aiPanel()}
+          </div>
+        </div>
+      </div>
+      <button class="ai-toggle" data-action="toggle-ai" aria-label="Open assistant">${I.chat}</button>
+    </div>
+    ${state.modal || ''}
+    <div id="toasts" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+  `;
+}
+
+function sidebar() {
+  const v = state.view;
+  return `
+    <aside class="sidebar">
+      <div class="seal sb-seal" title="Ease of Doing Business — Government of Assam"><img src="eodb-logo.webp" alt="EoDB Assam" /></div>
+      <nav>
+        <button class="sb-icon ${v==='today'?'active':''}" data-tab="today" title="Today" aria-label="Today">${I.home}</button>
+        <button class="sb-icon ${v==='all'?'active':''}" data-tab="all" title="All tasks" aria-label="All tasks">${I.doc}</button>
+        ${state.user.admin ? `<button class="sb-icon ${v==='team'?'active':''}" data-tab="team" title="Team" aria-label="Team">${I.gear}</button>` : ''}
+        <button class="sb-icon" data-action="eod" title="End-of-day summary" aria-label="End-of-day summary">${I.clock}</button>
+        <button class="sb-icon" data-action="open-profile" title="Profile" aria-label="Profile">${I.user}</button>
+      </nav>
+      <div class="sb-spacer"></div>
+    </aside>
+  `;
+}
+
+function topbar() {
+  const u = state.user;
+  const first = u.name.split(' ')[0];
+  const heading = state.view === 'team'
+    ? `<h1>Team <span class="grad">overview</span></h1><div class="sub-date"><span class="live-dot"></span>${new Date().toLocaleDateString('en-IN',{weekday:'long', day:'numeric', month:'long', year:'numeric'})}</div>`
+    : `<h1>${greetingByTime()}, <span class="grad">${escapeHtml(first)}</span>.</h1><div class="sub-date"><span class="live-dot"></span>${new Date().toLocaleDateString('en-IN',{weekday:'long', day:'numeric', month:'long', year:'numeric'})}</div>`;
+  return `
+    <div class="topbar">
+      <div>${heading}</div>
+      <div class="search">
+        ${I.search}
+        <input id="searchBox" placeholder="Search tasks…" value="${escapeAttr(state.searchQuery)}" />
+        <span class="kbd">⌘ K</span>
+      </div>
+      <div class="top-actions">
+        <button class="ic-btn" data-action="quick-add" title="Add task" aria-label="Add task">${I.plus}</button>
+        <div class="bell-wrap">
+          <button class="ic-btn ghost" data-action="notifications" title="Notifications" aria-label="Notifications">${I.bell}</button>
+          ${getNotifCount() > 0 ? `<span class="bell-dot"></span>` : ''}
+        </div>
+        <div class="me" data-action="open-profile" title="Profile">
+          <div class="av" style="background:${u.color}">${initials(u.name)}</div>
+          <div class="stack">
+            <div class="nm">${u.name.split(' ').slice(0,2).join(' ')}</div>
+            <div class="role">${escapeHtml(u.role)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function getNotifCount() {
+  const u = state.user; if (!u) return 0;
+  const tasks = loadTasks().filter(t => t.userId === u.id);
+  const today = todayISO();
+  // overdue (pending/progress dated before today) + due-today open
+  return tasks.filter(t => t.status !== 'done' && t.date <= today).length;
+}
+
+function projectsHeader() {
+  const u = state.user;
+  const scope = u.admin ? state.viewAs : 'me';
+  let scopedTasks = loadTasks();
+  if (scope === 'me')      scopedTasks = scopedTasks.filter(t => t.userId === u.id);
+  else if (scope !== 'all') scopedTasks = scopedTasks.filter(t => t.userId === scope);
+  const tasks = scopedTasks;
+  const today = tasks.filter(t => t.date === todayISO());
+  const inProg = tasks.filter(t => t.status === 'progress').length;
+  const pending = tasks.filter(t => t.status === 'pending').length;
+  const upcoming = tasks.filter(t => new Date(t.date) > new Date(todayISO())).length;
+  const total = tasks.length;
+
+  return `
+    <div class="ph">
+      <h2>${state.view === 'team' ? 'Team Overview' : state.view === 'all' ? 'All Tasks' : 'Today\'s Focus'}</h2>
+      <div class="date">${fmtMonthYear()} · ${tasks.length} task${tasks.length===1?'':'s'} on file</div>
+    </div>
+    <div class="stats-row">
+      <div class="stats">
+        <div class="stat">         <div class="ic">${I.clock}</div> <span class="v">${today.length}</span><span class="l">Today</span></div>
+        <div class="stat orange">  <div class="ic">${I.refresh}</div><span class="v">${inProg}</span>     <span class="l">In Progress</span></div>
+        <div class="stat pink">    <div class="ic">${I.bell}</div>   <span class="v">${pending}</span>    <span class="l">Pending</span></div>
+        <div class="stat green">   <div class="ic">${I.doc}</div>    <span class="v">${total}</span>      <span class="l">Total</span></div>
+      </div>
+      <div class="view-toggle">
+        <button class="${state.cardLayout==='list'?'on':''}" data-layout="list" title="List view">${I.list}</button>
+        <button class="${state.cardLayout==='grid'?'on':''}" data-layout="grid" title="Grid view">${I.grid}</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button data-tab="today" class="${state.view==='today'?'on':''}">Today</button>
+      <button data-tab="all"   class="${state.view==='all'?'on':''}">All my tasks</button>
+      ${u.admin ? `<button data-tab="team" class="${state.view==='team'?'on':''}">Team overview</button>` : ''}
+    </div>
+    ${state.view !== 'team' ? `
+      <div class="toolbar-row">
+        <div class="filter-chips">
+          ${['all','pending','progress','done'].map(f => `
+            <button data-filter="${f}" class="${state.filter===f?'on':''}">${({all:'All',pending:'Pending',progress:'In Progress',done:'Completed'})[f]}</button>
+          `).join('')}
+        </div>
+        <div class="toolbar-right">
+          ${u.admin ? `
+            <label class="sort-wrap" title="Whose tasks to show">
+              <span>Viewing</span>
+              <select id="viewAsSelect">
+                <option value="me"  ${state.viewAs==='me' ?'selected':''}>My tasks</option>
+                <option value="all" ${state.viewAs==='all'?'selected':''}>Whole team</option>
+                <optgroup label="Individual officers">
+                  ${PROFILES.filter(p => p.id !== u.id).map(p => `
+                    <option value="${p.id}" ${state.viewAs===p.id?'selected':''}>${escapeHtml(p.name)}</option>
+                  `).join('')}
+                </optgroup>
+              </select>
+            </label>
+          ` : ''}
+          <button class="ghost-btn" data-action="toggle-select" aria-pressed="${state.selectMode}">
+            ${state.selectMode ? 'Done selecting' : 'Select'}
+          </button>
+          <label class="sort-wrap">
+            <span>Sort</span>
+            <select id="sortSelect">
+              <option value="date-desc"    ${state.sort==='date-desc'?'selected':''}>Date (newest)</option>
+              <option value="date-asc"     ${state.sort==='date-asc'?'selected':''}>Date (oldest)</option>
+              <option value="priority"     ${state.sort==='priority'?'selected':''}>Priority</option>
+              <option value="status"       ${state.sort==='status'?'selected':''}>Status</option>
+              <option value="created-desc" ${state.sort==='created-desc'?'selected':''}>Recently added</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+function scopeBanner() {
+  const u = state.user;
+  if (!u.admin) return '';
+  const scope = state.viewAs;
+  if (scope === 'me') return '';
+  const officer = (scope !== 'all') ? PROFILES.find(p => p.id === scope) : null;
+  const label = officer ? `Viewing <b>${escapeHtml(officer.name)}</b>'s tasks` : `Viewing the <b>whole team</b>`;
+  return `
+    <div class="scope-banner" role="status">
+      <span>${label} — actions you take apply to ${officer ? 'their' : 'team'} data.</span>
+      <button class="scope-exit" data-action="exit-scope">← Back to my tasks</button>
+    </div>
+  `;
+}
+
+function workView() {
+  const u = state.user;
+  if (store.loading.tasks) return skeletonCards();
+  if (state.bootError) return `
+    <div class="cards-scroll">
+      <div class="empty-cards" role="alert">
+        <b>Couldn't load your dashboard</b>
+        ${escapeHtml(state.bootError)}
+      </div>
+    </div>`;
+  // Admin can view their own / all team / a specific officer's tasks
+  const scope = u.admin ? state.viewAs : 'me';
+  let list = loadTasks();
+  if (scope === 'me')      list = list.filter(t => t.userId === u.id);
+  else if (scope !== 'all') list = list.filter(t => t.userId === scope);
+  if (state.view === 'today') list = list.filter(t => t.date === todayISO());
+  if (state.filter && state.filter !== 'all') list = list.filter(t => t.status === state.filter);
+  if (state.searchQuery) {
+    const q = state.searchQuery.toLowerCase();
+    list = list.filter(t => t.name.toLowerCase().includes(q) || (t.description||'').toLowerCase().includes(q));
+  }
+  const priWeight = { high: 0, medium: 1, low: 2 };
+  const statusWeight = { progress: 0, pending: 1, done: 2 };
+  list = [...list].sort((a,b) => {
+    switch (state.sort) {
+      case 'date-asc':     return a.date.localeCompare(b.date) || a.createdAt - b.createdAt;
+      case 'priority':     return (priWeight[a.priority]??1) - (priWeight[b.priority]??1) || b.date.localeCompare(a.date);
+      case 'status':       return (statusWeight[a.status]??1) - (statusWeight[b.status]??1) || b.date.localeCompare(a.date);
+      case 'created-desc': return (b.createdAt||0) - (a.createdAt||0);
+      default:             return b.date.localeCompare(a.date) || a.createdAt - b.createdAt; // date-desc
+    }
+  });
+
+  if (!list.length) {
+    return `
+      <div class="cards-scroll">
+        <div class="empty-cards">
+          ${(() => {
+            const scope = u.admin ? state.viewAs : 'me';
+            const officer = (scope !== 'me' && scope !== 'all') ? PROFILES.find(p => p.id === scope) : null;
+            if (state.searchQuery) return `<b>No matches</b>Try a different keyword or clear the search.`;
+            if (state.filter !== 'all') return `<b>Nothing in this filter</b>Switch filter or add a new task.`;
+            if (officer) return `<b>${escapeHtml(officer.name)} has no tasks yet</b>Use the <b>+</b> button to add a task on their behalf.`;
+            if (scope === 'all') return `<b>The team has nothing logged yet</b>Encourage officers to start logging, or add one yourself.`;
+            return `<b>A clean slate</b>Use the <b>+</b> button up top, or just tell the assistant on the right — "Spent 2h on policy review".`;
+          })()}
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="cards-scroll">
+      <div class="cards ${state.cardLayout==='list'?'list-view':''}">
+        ${list.map((t, i) => taskCard(t, i)).join('')}
+      </div>
+    </div>
+    ${state.selectMode && state.selectedIds.size ? bulkBar() : ''}
+  `;
+}
+
+function skeletonCards() {
+  return `
+    <div class="cards-scroll" aria-busy="true" aria-label="Loading tasks">
+      <div class="cards">
+        ${Array.from({length: 4}).map(() => `
+          <div class="card skeleton">
+            <div class="sk-line w40"></div>
+            <div class="sk-line w70"></div>
+            <div class="sk-line w55"></div>
+            <div class="sk-progress"></div>
+            <div class="sk-foot">
+              <div class="sk-avs"></div>
+              <div class="sk-pill"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function bulkBar() {
+  const n = state.selectedIds.size;
+  return `
+    <div class="bulk-bar" role="region" aria-label="Bulk actions">
+      <div class="bulk-count"><b>${n}</b> selected</div>
+      <div class="bulk-actions">
+        <button data-action="bulk-done">Mark complete</button>
+        <button data-action="bulk-pending">Mark pending</button>
+        <button data-action="bulk-delete" class="danger">Delete</button>
+        <button data-action="bulk-clear" class="ghost">Clear</button>
+      </div>
+    </div>
+  `;
+}
+
+function taskCard(t, i) {
+  const color = t.color || CARD_COLORS[i % CARD_COLORS.length];
+  const selected = state.selectedIds.has(t.id);
+  // When admin is viewing someone else's tasks, surface the owner.
+  const owner = (state.user.admin && t.userId !== state.user.id)
+    ? PROFILES.find(p => p.id === t.userId)
+    : null;
+  const pct = t.status === 'done' ? 100 : t.status === 'progress' ? 50 : 10;
+  const statusLabel = ({ pending:'Pending', progress:'In Progress', done:'Completed' })[t.status];
+  const u = state.user;
+  const open = state.openMenu === t.id;
+  const daysFromToday = Math.round((new Date(t.date) - new Date(todayISO())) / 86400000);
+  const pillText =
+    t.status === 'done'    ? 'Completed'
+    : daysFromToday > 1    ? `${daysFromToday} days left`
+    : daysFromToday === 1  ? 'Tomorrow'
+    : daysFromToday === 0  ? 'Today'
+    : t.hours              ? `${t.hours}h logged`
+                           : statusLabel;
+
+  const priClass = `pri-${t.priority || 'medium'}`;
+  const statusKey = t.status === 'progress' ? 's-progress' : t.status === 'done' ? 's-done' : 's-pending';
+  return `
+    <div class="card ${color} ${priClass} ${t.status==='done'?'done':''} ${selected?'is-selected':''} ${state.selectMode?'in-select':''}" data-id="${t.id}" data-edit-task="${t.id}" title="${state.selectMode?'Tap to select':'Click to edit'}">
+      ${state.selectMode ? `<div class="select-check ${selected?'on':''}" data-select="${t.id}" aria-label="${selected?'Deselect':'Select'} task">${selected?'✓':''}</div>` : ''}
+      <div class="card-top">
+        <span class="status-badge ${statusKey}">${statusLabel}</span>
+        <div class="menu-wrap">
+          <button class="menu-btn-card" data-menu="${t.id}" aria-label="Task actions" aria-haspopup="menu" aria-expanded="${open?'true':'false'}">
+            ${I.dotsV}
+          </button>
+          ${open ? `
+            <div class="menu-pop open" role="menu">
+              ${t.status !== 'progress' ? `<button type="button" data-task-action="progress" data-id="${t.id}">Mark in progress</button>` : ''}
+              ${t.status !== 'done' ? `<button type="button" data-task-action="done" data-id="${t.id}">Mark completed</button>` : `<button type="button" data-task-action="reopen" data-id="${t.id}">Reopen</button>`}
+              ${t.status !== 'pending' ? `<button type="button" data-task-action="pending" data-id="${t.id}">Mark pending</button>` : ''}
+              <button type="button" data-task-action="delete" data-id="${t.id}" class="danger">Delete</button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+      <div class="card-body">
+        <h4 class="c-title">${escapeHtml(t.name)}</h4>
+        <div class="c-sub">${escapeHtml(t.description) || (t.priority ? capitalize(t.priority) + ' priority' : statusLabel)}</div>
+        <div class="progress-label"><span>Progress</span><span class="pct">${pct}%</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="card-foot">
+          <div class="av-stack">
+            ${owner
+              ? `<div class="av" style="background:${owner.color}" title="${escapeAttr(owner.name)}">${initials(owner.name)}</div>`
+              : `<div class="av" style="background:${u.color}" title="${escapeAttr(u.name)}">${initials(u.name)}</div>`}
+            <div class="av plus" data-task-action="${t.status==='done'?'reopen':t.status==='progress'?'done':'progress'}" data-id="${t.id}" title="Advance status">+</div>
+          </div>
+          <span class="pill">${owner ? escapeHtml(owner.name.split(' ')[0]) + ' · ' : ''}${pillText}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function teamView() {
+  const tasks = loadTasks();
+  return `
+    <div class="cards-scroll">
+      <div class="team-grid">
+        ${PROFILES.map(e => {
+          const t = tasks.filter(x => x.userId === e.id);
+          const open = t.filter(x => x.status !== 'done').length;
+          const done = t.filter(x => x.status === 'done').length;
+          const todayCt = t.filter(x => x.date === todayISO()).length;
+          const total = t.length || 1;
+          const ratio = Math.round((done / total) * 10);
+          return `
+            <div class="team-card" data-view-officer="${e.id}" title="View ${escapeAttr(e.name)}'s tasks">
+              <div class="row1">
+                <div class="av" style="background:${e.color}">${initials(e.name)}</div>
+                <div>
+                  <div class="nm">${e.name}</div>
+                  <div class="rl">${e.role}${e.admin?' · Admin':''}</div>
+                </div>
+              </div>
+              <div class="bars">
+                ${Array.from({length:10}).map((_,i) => `<div class="bar ${i<ratio?'fill':''}"></div>`).join('')}
+              </div>
+              <div class="nums">
+                <div><b>${todayCt}</b>today</div>
+                <div><b>${open}</b>open</div>
+                <div><b>${done}</b>done</div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+/* ═══════════════════════ AI PANEL ═══════════════════════ */
+function aiPanel() {
+  const empty = state.chat.length === 0;
+  return `
+    <div class="side-panel">
+      <div class="side-pad">
+        <div class="side-head">
+          <h3>
+            <span class="ai-dot">A</span>
+            <div>
+              Assistant
+              <span class="stat-line">Online · local AI</span>
+            </div>
+          </h3>
+          <div class="right">
+            <button class="ic" data-action="search-msgs" title="Search">${I.search}</button>
+            <button class="ic" data-action="clear-chat" title="Clear">${I.refresh}</button>
+          </div>
+        </div>
+      </div>
+      <div class="msgs-area" id="aiMsgs" role="log" aria-live="polite" aria-relevant="additions" aria-busy="${state.aiBusy?'true':'false'}">
+        ${empty ? welcomeMsg() : state.chat.map((m, i) => renderMsg(m, i)).join('')}
+        ${state.aiBusy ? `
+          <div class="msg-row bot">
+            <div class="av">A</div>
+            <div class="mid">
+              <div class="nm">Assistant</div>
+              <div class="typing-dots"><span></span><span></span><span></span></div>
+            </div>
+            <div class="right-col"><span class="dt">now</span></div>
+          </div>
+        ` : ''}
+      </div>
+      ${empty ? `
+        <div class="suggest-chips">
+          <button data-suggest="Hello">Say hi</button>
+          <button data-suggest="I spent 2 hours on policy review">Log work</button>
+          <button data-suggest="What's on my plate today?">Today</button>
+          <button data-suggest="Show pending tasks">Pending</button>
+          <button data-suggest="Generate my end-of-day summary">EOD</button>
+          <button data-suggest="What is DBRAP?">About DBRAP</button>
+          <button data-suggest="List sectors">Sectors</button>
+          <button data-suggest="help">Help</button>
+        </div>
+      ` : ''}
+      <div class="compose-bar">
+        <form id="aiForm">
+          <textarea id="aiInput" placeholder="Ask or log a task…" rows="1" ${state.aiBusy?'disabled':''}></textarea>
+          <button type="submit" class="send" ${state.aiBusy?'disabled':''} title="Send">${I.send}</button>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function welcomeMsg() {
+  const u = state.user;
+  return `
+    <div class="msg-row bot highlight">
+      <div class="av">A</div>
+      <div class="mid">
+        <div class="nm">Assistant</div>
+        <div class="preview">${greetingByTime()}, ${u.name.split(' ')[0]}. I can log your work, brief you on what's open, and answer questions on DBRAP. I run locally — no internet needed. Type <b>help</b> any time.</div>
+      </div>
+      <div class="right-col">
+        <button class="star">${I.star}</button>
+        <span class="dt">now</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderMsg(m, i) {
+  const time = m.t ? new Date(m.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+  const isLast = i === state.chat.length - 1;
+  if (m.role === 'action') {
+    return `
+      <div class="msg-row action">
+        <div class="dot"></div>
+        <div><b>${escapeHtml(m.label)}</b>${m.detail ? ' — ' + escapeHtml(m.detail) : ''}</div>
+      </div>
+    `;
+  }
+  if (m.role === 'user') {
+    const u = state.user;
+    return `
+      <div class="msg-row user">
+        <div class="av" style="background:${u.color}">${initials(u.name)}</div>
+        <div class="mid">
+          <div class="nm">${u.name.split(' ')[0]}</div>
+          <div class="preview">${escapeHtml(m.content)}</div>
+        </div>
+        <div class="right-col"><button class="star">${I.starO}</button><span class="dt">${time}</span></div>
+      </div>
+    `;
+  }
+  return `
+    <div class="msg-row bot ${isLast?'highlight':''}">
+      <div class="av">A</div>
+      <div class="mid">
+        <div class="nm">Assistant</div>
+        <div class="preview">${formatBotInline(m.content)}</div>
+      </div>
+      <div class="right-col"><button class="star">${isLast?I.star:I.starO}</button><span class="dt">${time}</span></div>
+    </div>
+  `;
+}
+
+function formatBotInline(s) {
+  return escapeHtml(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/_([^_]+)_/g, '<i>$1</i>')
+    .replace(/\n/g, ' · ');
+}
+
+function scrollChat() {
+  const el = document.getElementById('aiMsgs');
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+/* ═══════════════════════ LOCAL AI (rule-based NLP) ═══════════════════════ */
+const STOPWORDS = new Set(['i','ive','im','the','a','an','to','for','on','of','in','at','with','and','my','this','that','today','yesterday','tomorrow','just','also','then','please','kindly','am','was','were','have','has','had','been','being','it','its']);
+
+/* ───────── Knowledge Base — distilled from DBRAP documents in this folder ───────── */
+const KB = {
+  org: 'Industries & Commerce Department, Government of Assam',
+  program: 'EoDB Assam — the Ease of Doing Business reform programme for the State of Assam',
+  dbrap: 'DBRAP — District Business Reforms Action Plan. It maps every district-level service and inspection regime to the State Business Reforms Action Plan (SBRAP), with the goal of delivering each service end-to-end through an online system (no physical touchpoints) and time-bound inspections through risk-based scheduling.',
+  goals: [
+    'Deliver every District BRAP service end-to-end online — application to surrender/closure.',
+    'Eliminate physical touchpoints at every stage of a service.',
+    'Move inspection regimes to risk-based, time-bound, system-generated scheduling.',
+    'Coordinate District Authorities with State Government Departments through the State Single Window System (SWS).',
+    'Digitise and mutate property records district-wide.',
+  ],
+  sectors: [
+    { key: 'land',        name: 'Land Revenue',                count: 11, blurb: 'Land demarcation (Napi), change in land use, mutation, property records.' },
+    { key: 'excise',      name: 'Excise & Explosives',         count: 7,  blurb: 'Licences for fireworks/explosives, CNG/petrol/diesel retail, denatured spirit (use, storage, wholesale).' },
+    { key: 'education',   name: 'Education',                   count: 3,  blurb: 'Play-school approval and registration, NoC for CBSE/ICSE schools and private school registration.' },
+    { key: 'agriculture', name: 'Agriculture',                 count: 2,  blurb: 'District-level agriculture services.' },
+    { key: 'health',      name: 'Health',                      count: 2,  blurb: 'District-level health services.' },
+    { key: 'transport',   name: 'Transport',                   count: 3,  blurb: 'District-level transport services.' },
+    { key: 'utilities',   name: 'Utilities',                   count: 2,  blurb: 'District utilities services.' },
+    { key: 'urban',       name: 'Urban Safety',                count: 1,  blurb: 'Urban safety regulation.' },
+    { key: 'devauth',     name: 'Development Authorities',     count: 5,  blurb: 'Building plan approval, layout/sub-division, occupancy certificates.' },
+    { key: 'police',      name: 'Police Department',           count: 5,  blurb: 'NoCs, character/verification certificates, event permissions.' },
+    { key: 'municipal',   name: 'Municipalities / Nagar Nigam',count: 12, blurb: 'Trade licence, signage, water connection, property tax, sanitation NoCs.' },
+    { key: 'employment',  name: 'District Employment Exchange',count: 2,  blurb: 'Employment exchange registration and renewal.' },
+    { key: 'banking',     name: 'Banking & Credit Services',   count: 1,  blurb: 'District-level credit facilitation.' },
+  ],
+  domains: [
+    { name: 'District Level Services',                          count: 46  },
+    { name: 'Time-Bound Inspection Systems',                    count: 154 },
+    { name: 'Digitization and Mutation of property records',    count: 5   },
+    { name: 'District Level Investment Facilitation',           count: 11  },
+    { name: 'Fostering Startup Growth in Tier 2/3 Cities',      count: 4   },
+    { name: 'Industrial Parks',                                 count: 2   },
+  ],
+  totals: { reforms: 223, sectors: 13, domains: 6 },
+};
+
+function findSector(text) {
+  const m = text.toLowerCase();
+  return KB.sectors.find(s =>
+    m.includes(s.key) || m.includes(s.name.toLowerCase()) ||
+    s.name.toLowerCase().split(/[\s&\/]+/).some(w => w.length > 3 && m.includes(w))
+  );
+}
+
+function classifyIntent(raw) {
+  const m = raw.toLowerCase().trim();
+  const isQuestion = /\?\s*$/.test(m) || /^(what|whats|what'?s|how|when|where|why|who|which|can|could|should|would|do|does|did|is|are|am|will|tell|show|give|list|count|any)\b/.test(m);
+
+  // ── Conversational
+  if (/^(hi+|hello+|hey+|hiya|yo|hola|namaskar|namaste|nomoskar|salaam|salam|assalamu? alaikum|good (morning|afternoon|evening|day)|gm|ge)\b[\s!.,]*$/.test(m)) return { intent: 'greeting' };
+  if (/^(hi+|hello+|hey+|namaskar|namaste|good (morning|afternoon|evening))\b/.test(m) && m.split(/\s+/).length <= 3) return { intent: 'greeting' };
+  if (/^(thanks|thank you|thx|ty|cheers|dhanyabad|dhonnobad|much appreciated|appreciate (it|you))\b/.test(m)) return { intent: 'thanks' };
+  if (/^(bye|goodbye|see you|see ya|cya|good night|gn|catch you later|ttyl|signing off|logging off)\b/.test(m)) return { intent: 'farewell' };
+  if (/(how are you|how('?| i)s it going|whats up|sup|you (doing|alright|okay))/.test(m)) return { intent: 'smalltalk_how' };
+  if (/(who are you|what are you|your (name|purpose)|tell me about (yourself|you))/.test(m)) return { intent: 'identity' };
+  if (/^(ok(ay)?|cool|got it|nice|great|fine|alright|sure|hmm|hmmm|yes|yeah|yep|no|nope)\b[\s.!]*$/.test(m)) return { intent: 'ack' };
+  if (/(joke|funny|tell me something|bored)/.test(m)) return { intent: 'joke' };
+  if (/(what time|what'?s the time|todays date|today'?s date|what day is|current time|current date)/.test(m)) return { intent: 'datetime' };
+
+  // ── App help
+  if (/^(help|what can you do|how do (i|you)|commands?|capabilities|features|menu|options)\b/.test(m)) return { intent: 'help' };
+
+  // ── DBRAP / domain knowledge
+  if (/(what is|whats|tell me about|explain|describe|define).*\b(dbrap|sbrap|eodb|ease of doing business|district business reforms|state business reforms|single window|sws)\b/.test(m) ||
+      /^(dbrap|sbrap|eodb|sws)[\s\?\.!]*$/.test(m)) return { intent: 'kb_about' };
+  if (/(list|show|all|which|how many).*(sectors?|reform areas?|departments?)/.test(m) ||
+      /(sectors? (covered|available)|how many sectors?)/.test(m)) return { intent: 'kb_sectors' };
+  if (/(list|show|all|which).*(domains?|categor(y|ies))/.test(m) || /(what (are|is) the domains?)/.test(m)) return { intent: 'kb_domains' };
+  if (/(how many reforms?|total reforms?|reform count|number of reforms?)/.test(m)) return { intent: 'kb_count' };
+  if (/(goals?|objectives?|purpose|aim|why dbrap)/.test(m) && /dbrap|reform|programme|program/.test(m)) return { intent: 'kb_goals' };
+  if (findSector(m) && /(reforms?|services?|tell|about|in the|under|in)/.test(m)) return { intent: 'kb_sector' };
+
+  // ── Task QUERIES (always check before log so questions never become logs)
+  if (/(eod|end[- ]of[- ]day|daily summary|generate.*summary|today'?s? summary)/.test(m)) return { intent: 'eod' };
+  if (/(this week|past week|weekly|last 7 days|7-day)/.test(m)) return { intent: 'query_week' };
+  if (/(what'?s? pending|pending tasks?|open (items?|tasks?)|outstanding|to[- ]?do list|remaining|what'?s left|whats left|anything left|left to do|still (have|need) to do|incomplete)/.test(m)) return { intent: 'query_pending' };
+  if (/(what'?s? on my plate|today'?s? (plan|tasks?|work|log|list|agenda)|what (am i|do i have) (doing|to do)|plan for today|what else.*(do|today)|what do i (have|need) to do|whats next|what next|next task|anything (else )?(today|to do)|show.*today)/.test(m)) return { intent: 'query_today' };
+  if (/(how many|count of|total tasks?|number of tasks?)/.test(m)) return { intent: 'query_count' };
+
+  // ── Task search
+  if (/^(find|search|look up|lookup|filter)\b.*\b(tasks?|items?|entries?)?\b/.test(m) ||
+      /(tasks? (about|on|with|matching|containing))/.test(m)) return { intent: 'search_tasks' };
+
+  // ── Reschedule
+  if (/^(postpone|reschedule|move|shift|push|defer)\b/.test(m) ||
+      /(move|push|defer|reschedule)\s+(it|the .+|task)\s+to\s+/.test(m)) return { intent: 'reschedule' };
+
+  // ── Stats
+  if (/(stats|statistics|breakdown|metrics|overview|productivity|how (am i|have i) (doing|been)|this month|month[- ]to[- ]date|mtd)/.test(m)) return { intent: 'stats' };
+
+  // ── Team (admin only — handler will gate)
+  if (/(team status|team overview|workload|who.*(loaded|busy|free|most tasks?)|how is\s+\w+|how.s\s+\w+\s+doing|show\s+\w+'?s tasks?|tasks? of\s+\w+|^team\b)/.test(m)) return { intent: 'team' };
+
+  // ── Task MUTATIONS
+  if (/^(delete|remove|cancel|drop|scrap)\b/.test(m)) return { intent: 'delete' };
+  if (/^(mark|update|change|set)\b/.test(m) || /(mark|set) (it|the .+) (as |to )?(done|complete|completed|finished|pending|in[- ]progress|in progress)/.test(m)) return { intent: 'update' };
+
+  // ── Pronoun follow-ups (use ctx)
+  if (/^(it|that|this|the (one|first|last))\b/.test(m) || /^(yes|sure|go ahead|do it)\b/.test(m)) return { intent: 'followup' };
+
+  // ── Log: requires a strong signal, AND must not be a question
+  const hasLogVerb = /\b(spent|worked on|working on|reviewed|finished|completed|started|began|drafted|prepared|attended|met with|coordinated|handled|processed|wrote|filed|submitted|sent|called|inspected|visited|conducted|organi[sz]ed)\b/.test(m);
+  const hasHours   = /(\d+(?:\.\d+)?)\s*(hr|hrs|hour|hours|h)\b/.test(m);
+  const explicitLog = /^(log|add|create|record|new task|new entry)\b/.test(m);
+  if (!isQuestion && (explicitLog || hasLogVerb || hasHours)) return { intent: 'log' };
+
+  if (isQuestion) return { intent: 'question_unknown' };
+  return { intent: 'unknown' };
+}
+
+function greetingByTime() {
+  const h = new Date().getHours();
+  if (h < 5)  return 'Working late';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  if (h < 21) return 'Good evening';
+  return 'Good evening';
+}
+
+function extractHours(text) {
+  const m = text.match(/(\d+(?:\.\d+)?)\s*(hr|hrs|hour|hours|h)\b/i);
+  return m ? parseFloat(m[1]) : null;
+}
+function extractStatus(text) {
+  const m = text.toLowerCase();
+  if (/(completed|finished|wrapped up|wrapped|done with|^done\b|marked done|all done|closed)/.test(m)) return 'done';
+  if (/(pending|to[- ]do|will start|haven'?t started|not yet started|yet to)/.test(m)) return 'pending';
+  if (/(started|began|working on|in[- ]progress|in progress|currently|ongoing|underway|reviewing|drafting|preparing|handling)/.test(m)) return 'progress';
+  return null;
+}
+function extractPriority(text) {
+  const m = text.toLowerCase();
+  if (/(high[- ]priority|urgent|critical|important|asap|top priority)/.test(m)) return 'high';
+  if (/(low[- ]priority|minor|trivial|nice to have|when free)/.test(m)) return 'low';
+  if (/(medium priority|normal priority)/.test(m)) return 'medium';
+  return null;
+}
+function extractDate(text) {
+  const m = text.toLowerCase();
+  const base = new Date(); base.setHours(0,0,0,0);
+  const toISO = (d) => d.toISOString().slice(0,10);
+
+  // ISO YYYY-MM-DD
+  const iso = m.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
+  if (iso) return iso[0];
+
+  // "in N days" / "in a week"
+  const inN = m.match(/\bin\s+(\d+|a|an|one|two|three|four|five|six|seven|ten)\s+(day|days|week|weeks)\b/);
+  if (inN) {
+    const map = { a:1, an:1, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, ten:10 };
+    const n = isNaN(+inN[1]) ? (map[inN[1]] || 1) : +inN[1];
+    const mult = inN[2].startsWith('week') ? 7 : 1;
+    const d = new Date(base); d.setDate(d.getDate() + n * mult); return toISO(d);
+  }
+
+  // "on the 25th" / "on 25" / "on Jan 25" / "25 Jan" / "Jan 25, 2026"
+  const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const mdy = m.match(/\b(?:on\s+)?(?:(\d{1,2})\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*(\d{1,2})?(?:,?\s*(20\d{2}))?\b/);
+  if (mdy && (mdy[1] || mdy[3])) {
+    const day = parseInt(mdy[1] || mdy[3], 10);
+    const mon = months.indexOf(mdy[2]);
+    const yr  = mdy[4] ? parseInt(mdy[4],10) : base.getFullYear();
+    if (mon >= 0 && day >= 1 && day <= 31) {
+      const d = new Date(yr, mon, day); return toISO(d);
+    }
+  }
+  const onTh = m.match(/\bon\s+the\s+(\d{1,2})(?:st|nd|rd|th)?\b/);
+  if (onTh) {
+    const day = parseInt(onTh[1], 10);
+    const d = new Date(base.getFullYear(), base.getMonth(), day);
+    if (d < base) d.setMonth(d.getMonth() + 1); // next occurrence
+    return toISO(d);
+  }
+
+  // Relative simple
+  if (/\bday after tomorrow\b/.test(m))   { const d = new Date(base); d.setDate(d.getDate()+2); return toISO(d); }
+  if (/\bday before yesterday\b/.test(m)) { const d = new Date(base); d.setDate(d.getDate()-2); return toISO(d); }
+  if (/\byesterday\b/.test(m)) { const d = new Date(base); d.setDate(d.getDate()-1); return toISO(d); }
+  if (/\btomorrow\b/.test(m))  { const d = new Date(base); d.setDate(d.getDate()+1); return toISO(d); }
+
+  // Weekday names with optional "next"
+  const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  for (let i = 0; i < days.length; i++) {
+    const re = new RegExp(`\\b(this\\s+|next\\s+|coming\\s+|on\\s+)?${days[i]}\\b`);
+    const mm = m.match(re);
+    if (mm) {
+      const target = i;
+      const d = new Date(base);
+      let delta = (target - d.getDay() + 7) % 7;
+      if (delta === 0 || /^next\s+/.test(mm[1]||'')) delta = delta === 0 ? 7 : delta;
+      d.setDate(d.getDate() + delta);
+      return toISO(d);
+    }
+  }
+
+  return todayISO();
+}
+
+function deleteTaskWithUndo(id) {
+  const tasks = loadTasks();
+  const idx = tasks.findIndex(t => t.id === id); if (idx < 0) return;
+  const [removed] = tasks.splice(idx, 1);
+  saveTasks(tasks);
+  if (state.pendingUndo?.timeoutId) clearTimeout(state.pendingUndo.timeoutId);
+  state.pendingUndo = {
+    task: removed, idx,
+    timeoutId: setTimeout(() => { state.pendingUndo = null; }, 6000),
+  };
+  toast(`Deleted "${removed.name}".`, {
+    variant: 'success', duration: 6000, actionLabel: 'Undo',
+    onAction: () => {
+      const cur = loadTasks();
+      cur.splice(Math.min(idx, cur.length), 0, removed);
+      saveTasks(cur);
+      if (state.pendingUndo?.timeoutId) clearTimeout(state.pendingUndo.timeoutId);
+      state.pendingUndo = null;
+      render();
+      toast(`Restored "${removed.name}".`, { variant: 'info' });
+    }
+  });
+}
+
+function fuzzyFindTask(query, tasks) {
+  if (!query) return null;
+  const q = query.toLowerCase().trim();
+  // exact substring first
+  let m = tasks.find(t => t.name.toLowerCase() === q) ||
+          tasks.find(t => t.name.toLowerCase().includes(q));
+  if (m) return m;
+  // token overlap
+  const tokens = q.split(/\s+/).filter(w => w.length > 2 && !STOPWORDS.has(w));
+  let best = null, bestScore = 0;
+  for (const t of tasks) {
+    const tn = t.name.toLowerCase();
+    let s = 0;
+    for (const w of tokens) {
+      if (tn.includes(w)) s += w.length;
+      else if (tn.split(/\s+/).some(tw => levenshtein(tw, w) <= 1 && w.length >= 4)) s += Math.max(1, w.length - 1);
+    }
+    if (s > bestScore) { bestScore = s; best = t; }
+  }
+  return bestScore >= 3 ? best : null;
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length; if (!b.length) return a.length;
+  const v0 = new Array(b.length + 1).fill(0).map((_,i) => i);
+  const v1 = new Array(b.length + 1).fill(0);
+  for (let i = 0; i < a.length; i++) {
+    v1[0] = i + 1;
+    for (let j = 0; j < b.length; j++) {
+      const cost = a[i] === b[j] ? 0 : 1;
+      v1[j+1] = Math.min(v1[j] + 1, v0[j+1] + 1, v0[j] + cost);
+    }
+    for (let j = 0; j <= b.length; j++) v0[j] = v1[j];
+  }
+  return v1[b.length];
+}
+
+function fmtFriendlyDate(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((d - today) / 86400000);
+  if (diff === 0) return 'today';
+  if (diff === 1) return 'tomorrow';
+  if (diff === -1) return 'yesterday';
+  if (diff > 1 && diff <= 6) return d.toLocaleDateString('en-IN', { weekday: 'long' });
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+function extractTaskName(text) {
+  let t = text.trim();
+  const quoted = t.match(/["'""]([^"'""]{2,120})["'""]/);
+  if (quoted) return quoted[1].trim();
+  t = t.replace(/^(log|add|create|record|new task[:]?)\s+/i, '');
+  t = t.replace(/^(i\s+)?(have\s+|just\s+)?(spent|worked on|am working on|started|began|finished|completed|drafted|prepared|reviewed|attended|handled|did|processed)\s+/i, '');
+  t = t.replace(/(\d+(?:\.\d+)?)\s*(hrs?|hours?|h)\b\s*(on\s+|working on\s+|for\s+)?/gi, '');
+  t = t.replace(/\b(mark (it|this) (as )?(done|completed|finished|pending|in[- ]progress|in progress))\b/gi, '');
+  t = t.replace(/\b(high[- ]priority|low[- ]priority|medium priority|urgent|critical|important|asap|minor|trivial)\b/gi, '');
+  t = t.replace(/\b(today|yesterday|tomorrow)\b/gi, '');
+  t = t.replace(/^[,\s\.\-—:;]+/, '').replace(/[,\s\.\-—:;]+$/, '');
+  t = t.replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(the|a|an|on|for|of)\s+/i, '');
+  if (!t || t.length < 2) return null;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function extractTargetTask(text, myTasks) {
+  const quoted = text.match(/["'""]([^"'""]{2,120})["'""]/);
+  if (quoted) return quoted[1].trim();
+  let t = text.toLowerCase()
+    .replace(/\b(mark|update|change|set|delete|remove|cancel|drop|scrap)\b/g, '')
+    .replace(/\b(as|to)\b/g, '')
+    .replace(/\b(done|completed|finished|pending|in[- ]progress|in progress|high|low|medium|priority|urgent)\b/g, '')
+    .replace(/\b(it|the|this|that|my)\b/g, '').trim();
+  const words = t.split(/\s+/).filter(w => w.length > 2 && !STOPWORDS.has(w));
+  let best = null, bestScore = 0;
+  for (const task of myTasks) {
+    const tn = task.name.toLowerCase();
+    let score = 0;
+    for (const w of words) if (tn.includes(w)) score += w.length;
+    if (score > bestScore) { bestScore = score; best = task; }
+  }
+  return best ? best.name : t.trim();
+}
+function fmtTaskList(list) {
+  if (!list.length) return '_(none)_';
+  return list.slice(0, 8).map((t,i) => `${i+1}. ${t.name} — ${({pending:'pending',progress:'in progress',done:'done'})[t.status]}`).join('\n');
+}
+
+async function callAI(userMessage) {
+  state.chat.push({ role: 'user', content: userMessage, t: Date.now() });
+  state.aiBusy = true; saveChat(state.user.id, state.chat); render();
+  await new Promise(r => setTimeout(r, 280));
+  try {
+    const reply = handleMessage(userMessage);
+    if (reply.actions) reply.actions.forEach(a => state.chat.push({ role: 'action', label: a.label, detail: a.detail, t: Date.now() }));
+    if (reply.text) state.chat.push({ role: 'assistant', content: reply.text, t: Date.now() });
+  } catch (err) {
+    console.error(err);
+    state.chat.push({ role: 'assistant', content: 'Sorry, something went wrong handling that. Type "help" to see what I can do.', t: Date.now() });
+  }
+  state.aiBusy = false; saveChat(state.user.id, state.chat); render();
+}
+
+function handleMessage(msg) {
+  const u = state.user;
+  const myTasks = loadTasks().filter(t => t.userId === u.id);
+  const { intent } = classifyIntent(msg);
+  const actions = [];
+
+  const firstName = u.name.split(' ')[0];
+
+  if (intent === 'greeting') {
+    const open = myTasks.filter(t => t.status !== 'done').length;
+    const todayCt = myTasks.filter(t => t.date === todayISO()).length;
+    const tail = open
+      ? `You have **${open}** open task${open===1?'':'s'}${todayCt?`, **${todayCt}** scheduled for today`:''}.`
+      : `Your queue is clear. Ready when you want to log something.`;
+    return { text: `${greetingByTime()}, ${firstName}. ${tail}` };
+  }
+  if (intent === 'thanks')   return { text: pickOne([`Anytime, ${firstName}.`, `Happy to help.`, `You're welcome.`, `Glad I could help.`]) };
+  if (intent === 'farewell') return { text: pickOne([`See you, ${firstName}.`, `Have a good one.`, `Catch you later. Don't forget your EOD.`]) };
+  if (intent === 'smalltalk_how') return { text: `All systems normal. More importantly — how's your day going, ${firstName}?` };
+  if (intent === 'identity') return { text: `I'm the EoDB Assam Work Tracker assistant. I run locally in your browser — no data leaves this device. I log your work, answer questions about your queue, generate end-of-day summaries, and answer questions on **DBRAP** (the District Business Reforms Action Plan). Type "help" to see commands.` };
+  if (intent === 'ack')      return { text: pickOne([`Got it.`, `Acknowledged.`, `Noted.`, `Standing by.`]) };
+  if (intent === 'joke')     return { text: pickOne([
+    `Why did the file go to court? It got committed without consent.`,
+    `Reform officers don't get tired — they just go _offline for maintenance_.`,
+    `My favourite kind of meeting? The one that could've been an email.`,
+  ]) };
+  if (intent === 'datetime') {
+    const d = new Date();
+    return { text: `It's **${d.toLocaleString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' })}** (IST).` };
+  }
+
+  if (intent === 'help') {
+    return { text:
+`Here's what I can do, ${firstName}:
+**Log work** — "Spent 2h on policy review, high priority"
+**Multi-log** — "Did 1h review and 30min meeting"
+**Schedule** — "Add NoC drafting for Monday" / "remind me on the 25th"
+**Reschedule** — "Postpone policy review to tomorrow"
+**Update** — "Mark policy review as done"
+**Delete** — "Delete the meeting note"
+**Search** — "Find tasks about land mutation"
+**Today / Pending / Weekly / Stats** — natural questions work
+**Follow-ups** — "mark it done", "show me the first one"
+**EOD** — "Generate my end-of-day summary"${u.admin?`
+**Team** — "team status", "how is [officer] doing"`:''}
+**DBRAP** — "what is DBRAP?", "list sectors", "reforms under Municipalities"` };
+  }
+
+  if (intent === 'kb_about') {
+    return { text:
+`**${KB.program}** — run by the ${KB.org}.
+${KB.dbrap}
+The current matrix covers **${KB.totals.reforms}** reform items across **${KB.totals.sectors}** sectors and **${KB.totals.domains}** domains.` };
+  }
+  if (intent === 'kb_goals') {
+    return { text: `**Programme goals:**\n` + KB.goals.map((g,i) => `${i+1}. ${g}`).join('\n') };
+  }
+  if (intent === 'kb_count') {
+    return { text: `**${KB.totals.reforms}** reform items in total — ${KB.totals.sectors} sectors, ${KB.totals.domains} domains.` };
+  }
+  if (intent === 'kb_sectors') {
+    const lines = KB.sectors.map((s,i) => `${i+1}. **${s.name}** — ${s.count} reform${s.count===1?'':'s'}`).join('\n');
+    return { text: `Sectors covered under DBRAP:\n${lines}` };
+  }
+  if (intent === 'kb_domains') {
+    const lines = KB.domains.map((d,i) => `${i+1}. **${d.name}** — ${d.count}`).join('\n');
+    return { text: `DBRAP domains:\n${lines}` };
+  }
+  if (intent === 'kb_sector') {
+    const s = findSector(msg);
+    if (!s) return { text: `I don't have details on that sector yet. Try "list sectors".` };
+    return { text: `**${s.name}** — ${s.count} reform item${s.count===1?'':'s'} in the DBRAP matrix.\n${s.blurb}` };
+  }
+
+  if (intent === 'eod') { state.modal = eodModal(); return { text: 'Opened your end-of-day summary.' }; }
+  if (intent === 'query_today') {
+    const today = myTasks.filter(t => t.date === todayISO());
+    state.ctx.lastList = today.map(t => t.id); state.ctx.lastIntent = 'query_today';
+    if (!today.length) return { text: `Nothing scheduled for today, ${firstName}. Want me to add something?` };
+    return { text: `**${today.length}** entr${today.length===1?'y':'ies'} for today:\n${fmtTaskList(today)}` };
+  }
+  if (intent === 'query_pending') {
+    const open = myTasks.filter(t => t.status !== 'done');
+    state.ctx.lastList = open.map(t => t.id); state.ctx.lastIntent = 'query_pending';
+    if (!open.length) return { text: 'Nothing pending — your queue is clear.' };
+    return { text: `**${open.length}** open item${open.length===1?'':'s'}:\n${fmtTaskList(open)}` };
+  }
+  if (intent === 'query_week') {
+    const wk = new Date(); wk.setDate(wk.getDate()-7);
+    const recent = myTasks.filter(t => new Date(t.date) >= wk);
+    const done = recent.filter(t => t.status === 'done').length;
+    const hrs = recent.reduce((s,t) => s + (parseFloat(t.hours)||0), 0);
+    return { text: `Last 7 days: **${recent.length}** tasks · **${done}** done · **${hrs.toFixed(1)}h** logged.` };
+  }
+  if (intent === 'query_count') {
+    return { text: `**${myTasks.length}** all-time · **${myTasks.filter(t=>t.status!=='done').length}** open · **${myTasks.filter(t=>t.date===todayISO()).length}** today.` };
+  }
+  if (intent === 'delete') {
+    const target = extractTargetTask(msg, myTasks);
+    const res = executeTool('delete_task', { match: target });
+    actions.push({ label: res.label, detail: res.detail });
+    return { actions, text: res.content };
+  }
+  if (intent === 'update') {
+    const target = extractTargetTask(msg, myTasks);
+    const status = extractStatus(msg), hours = extractHours(msg), priority = extractPriority(msg);
+    if (!status && hours == null && !priority) return { text: 'Tell me what to change — e.g. "mark policy review as done".' };
+    const res = executeTool('update_task', { match: target, status, hours, priority });
+    actions.push({ label: res.label, detail: res.detail });
+    return { actions, text: res.content };
+  }
+  if (intent === 'log') {
+    // Support multi-task in one message split by " and " / "," / "; "
+    const parts = msg.split(/\s*(?:,|;| and then | and also | and )\s*/i).filter(p => p.trim().length > 2);
+    const logged = [];
+    const candidates = parts.length > 1 ? parts : [msg];
+    for (const p of candidates) {
+      const name = extractTaskName(p); if (!name) continue;
+      const hours = extractHours(p);
+      const status = extractStatus(p) || extractStatus(msg) || 'progress';
+      const priority = extractPriority(p) || extractPriority(msg) || 'medium';
+      const date = extractDate(p) || extractDate(msg);
+      const res = executeTool('log_task', { name, status, priority, hours: hours || undefined, date });
+      logged.push({ name, status, hours, date });
+      actions.push({ label: res.label, detail: res.detail });
+    }
+    if (!logged.length) return { text: 'Try: "Spent 2 hours on the GSP policy review".' };
+    state.ctx.lastIntent = 'log'; state.ctx.lastTaskId = null;
+    if (logged.length === 1) {
+      const l = logged[0];
+      const dateLine = l.date && l.date !== todayISO() ? ` for **${fmtFriendlyDate(l.date)}**` : '';
+      return { actions, text: `Recorded as **${l.status === 'done' ? 'completed' : l.status === 'progress' ? 'in progress' : 'pending'}**${l.hours?` · ${l.hours}h`:''}${dateLine}.` };
+    }
+    return { actions, text: `Logged **${logged.length}** tasks in one go. Tap any card to edit.` };
+  }
+
+  if (intent === 'search_tasks') {
+    const q = msg.toLowerCase()
+      .replace(/^(find|search|look ?up|filter)\b/, '')
+      .replace(/\b(tasks?|items?|entries?|about|on|with|matching|containing|my|the|all)\b/g, '')
+      .trim();
+    if (!q) return { text: 'Tell me what to search for, e.g. _"find tasks about policy"_.' };
+    const hits = myTasks.filter(t => t.name.toLowerCase().includes(q) || (t.description||'').toLowerCase().includes(q));
+    state.ctx.lastList = hits.map(t => t.id);
+    if (!hits.length) return { text: `No tasks match "${q}".` };
+    return { text: `**${hits.length}** match${hits.length===1?'':'es'} for "${q}":\n${fmtTaskList(hits)}` };
+  }
+
+  if (intent === 'reschedule') {
+    const target = extractTargetTask(msg, myTasks);
+    const newDate = extractDate(msg);
+    if (newDate === todayISO() && !/today/.test(msg.toLowerCase())) {
+      return { text: 'Tell me the new date — e.g. _"postpone policy review to Monday"_ or _"move it to tomorrow"_.' };
+    }
+    const tasks = loadTasks();
+    const match = tasks.find(t => t.userId === u.id && t.name.toLowerCase().includes((target||'').toLowerCase()));
+    if (!match) return { text: `No task matched "${target}".` };
+    match.date = newDate; touch(match); saveTasks(tasks);
+    state.ctx.lastTaskId = match.id; state.ctx.lastIntent = 'reschedule';
+    actions.push({ label: 'Rescheduled', detail: `${match.name} → ${fmtFriendlyDate(newDate)}` });
+    return { actions, text: `Moved "${match.name}" to **${fmtFriendlyDate(newDate)}**.` };
+  }
+
+  if (intent === 'stats') {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const weekStart  = new Date(today); weekStart.setDate(today.getDate() - 6);
+    const inRange = (t, from) => new Date(t.date) >= from;
+    const monthList = myTasks.filter(t => inRange(t, monthStart));
+    const weekList  = myTasks.filter(t => inRange(t, weekStart));
+    const hrs = (list) => list.reduce((s,t) => s + (parseFloat(t.hours)||0), 0).toFixed(1);
+    const byStatus = (list) => `${list.filter(t=>t.status==='done').length} done · ${list.filter(t=>t.status==='progress').length} in progress · ${list.filter(t=>t.status==='pending').length} pending`;
+    const byPri = (list) => `H:${list.filter(t=>t.priority==='high').length} · M:${list.filter(t=>t.priority==='medium').length} · L:${list.filter(t=>t.priority==='low').length}`;
+    return { text:
+`**Your stats, ${firstName}**
+_Last 7 days_ — ${weekList.length} tasks · ${hrs(weekList)}h · ${byStatus(weekList)}
+_This month_ — ${monthList.length} tasks · ${hrs(monthList)}h · ${byStatus(monthList)}
+_All-time_ — ${myTasks.length} tasks · ${hrs(myTasks)}h
+_Priority mix (month)_ — ${byPri(monthList)}` };
+  }
+
+  if (intent === 'team') {
+    if (!u.admin) return { text: `Team overview is available to the Team Leader only.` };
+    const allTasks = loadTasks();
+    // Specific person?
+    const lower = msg.toLowerCase();
+    const target = PROFILES.find(a => a.id !== u.id && (lower.includes(a.username) || lower.includes(a.name.split(' ')[0].toLowerCase())));
+    if (target) {
+      const ts = allTasks.filter(t => t.userId === target.id);
+      const open = ts.filter(t => t.status !== 'done').length;
+      const todayCt = ts.filter(t => t.date === todayISO()).length;
+      const done = ts.filter(t => t.status === 'done').length;
+      const hrs = ts.reduce((s,t) => s + (parseFloat(t.hours)||0), 0).toFixed(1);
+      return { text: `**${target.name}** (${target.role}) — ${open} open · ${todayCt} today · ${done} done · ${hrs}h logged.` };
+    }
+    // Overall team
+    const rows = PROFILES.map(a => {
+      const ts = allTasks.filter(t => t.userId === a.id);
+      return { name: a.name.split(' ')[0], open: ts.filter(t => t.status !== 'done').length, total: ts.length, hrs: ts.reduce((s,t)=>s+(parseFloat(t.hours)||0),0) };
+    }).sort((x,y) => y.open - x.open);
+    const top = rows.slice(0, 6).map((r,i) => `${i+1}. **${r.name}** — ${r.open} open / ${r.total} total · ${r.hrs.toFixed(1)}h`).join('\n');
+    return { text: `**Team workload** (by open tasks)\n${top}` };
+  }
+
+  if (intent === 'followup') {
+    if (state.ctx.lastTaskId) {
+      const t = loadTasks().find(x => x.id === state.ctx.lastTaskId);
+      if (t) return { text: `Last task: **${t.name}** — ${({pending:'pending',progress:'in progress',done:'done'})[t.status]}, due ${fmtFriendlyDate(t.date)}.` };
+    }
+    if (state.ctx.lastList && state.ctx.lastList.length) {
+      const tasks = loadTasks().filter(t => state.ctx.lastList.includes(t.id));
+      return { text: `Previous list:\n${fmtTaskList(tasks)}` };
+    }
+    return { text: `I don't have context for "${msg}" yet. Give me something to reference first.` };
+  }
+
+  // Question we couldn't classify — answer helpfully without logging anything
+  if (intent === 'question_unknown') {
+    // Try to interpret common "what … today/pending/left" variants once more
+    if (/today|now|currently|right now/.test(msg)) {
+      const today = myTasks.filter(t => t.date === todayISO());
+      if (!today.length) return { text: `Nothing is scheduled for today, ${firstName}. Want me to add something?` };
+      return { text: `Here's today's list:\n${fmtTaskList(today)}` };
+    }
+    if (/pending|open|left|remaining|outstanding/.test(msg)) {
+      const open = myTasks.filter(t => t.status !== 'done');
+      if (!open.length) return { text: `Nothing open right now — clean queue.` };
+      return { text: `Open items:\n${fmtTaskList(open)}` };
+    }
+    return { text: `Good question — I don't have a direct answer for that, ${firstName}. I can show your **today / pending / weekly** view, brief you on **DBRAP** sectors, or **log work** for you. Type **help** for the full list.` };
+  }
+
+  // Statement we couldn't classify — never auto-log without a clear signal
+  return { text: `I'm not sure what to do with that, ${firstName}. To **log a task** include a verb like "spent / worked on / completed", e.g. _"Spent 2h on policy review"_. Or ask me a question — try **"what's pending?"**, **"what is DBRAP?"**, or type **help**.` };
+}
+
+function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function executeTool(name, input) {
+  const tasks = loadTasks();
+  if (name === 'log_task') {
+    const mineCount = tasks.filter(x => x.userId === state.user.id).length;
+    const task = touch({
+      id: newId(), userId: state.user.id,
+      name: input.name, description: input.description || '',
+      status: input.status, priority: input.priority,
+      hours: input.hours || '', date: input.date || todayISO(),
+      notes: input.notes || '',
+      color: CARD_COLORS[mineCount % CARD_COLORS.length],
+      createdAt: now(),
+    });
+    tasks.push(task); saveTasks(tasks);
+    state.ctx.lastTaskId = task.id;
+    return { content: `Logged "${task.name}".`, label: 'Logged', detail: `${task.name} · ${task.status}${task.hours?` · ${task.hours}h`:''}` };
+  }
+  if (name === 'update_task') {
+    const mine = tasks.filter(t => t.userId === state.user.id);
+    const match = fuzzyFindTask(input.match, mine);
+    if (!match) return { content: `No task matched "${input.match}".`, label: 'Update failed', detail: `No match for "${input.match}"` };
+    if (input.status) match.status = input.status;
+    if (input.hours != null) match.hours = input.hours;
+    if (input.priority) match.priority = input.priority;
+    touch(match);
+    saveTasks(tasks);
+    state.ctx.lastTaskId = match.id;
+    return { content: `Updated "${match.name}".`, label: 'Updated', detail: `${match.name} → ${match.status}${input.hours?` · ${input.hours}h`:''}` };
+  }
+  if (name === 'delete_task') {
+    const mine = tasks.filter(t => t.userId === state.user.id);
+    const match = fuzzyFindTask(input.match, mine);
+    if (!match) return { content: 'No task matched.', label: 'Delete failed', detail: '' };
+    const idx = tasks.findIndex(t => t.id === match.id);
+    const removed = tasks.splice(idx, 1)[0]; saveTasks(tasks);
+    return { content: `Deleted "${removed.name}".`, label: 'Deleted', detail: removed.name };
+  }
+  return { content: 'Unknown tool.', label: 'Error', detail: name };
+}
+
+/* ═══════════════════════ MODALS ═══════════════════════ */
+function quickAddModal() {
+  return `
+    <div class="modal-bg" data-close-modal>
+      <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+        <h3>New task</h3>
+        <div class="meta-line">${fmtCardDate(todayISO())}</div>
+        <form id="composeForm">
+          <div class="row"><label>Task name</label><input name="name" required maxlength="120" placeholder="e.g. Review GSP draft policy" autofocus /></div>
+          <div class="row"><label>Description</label><textarea name="description" maxlength="500" placeholder="Optional"></textarea></div>
+          <div class="row two">
+            <div><label>Status</label>
+              <select name="status">
+                <option value="pending">Pending</option>
+                <option value="progress" selected>In Progress</option>
+                <option value="done">Completed</option>
+              </select></div>
+            <div><label>Priority</label>
+              <select name="priority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select></div>
+          </div>
+          <div class="row two">
+            <div><label>Hours</label><input name="hours" type="number" step="0.25" min="0" max="24" placeholder="0.0" /></div>
+            <div><label>Date</label><input name="date" type="date" value="${todayISO()}" required /></div>
+          </div>
+          <div class="row"><label>Notes</label><input name="notes" maxlength="200" placeholder="Optional" /></div>
+          <div class="modal-actions">
+            <button type="button" data-action="close-modal">Cancel</button>
+            <button type="submit" class="primary">Add task</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function profileModal() {
+  const u = state.user;
+  const tasks = loadTasks().filter(t => t.userId === u.id);
+  const done = tasks.filter(t => t.status === 'done').length;
+  const open = tasks.length - done;
+  const hrs = tasks.reduce((s,t) => s + (parseFloat(t.hours)||0), 0);
+  return `
+    <div class="modal-bg" data-close-modal>
+      <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:6px;">
+          <div class="av" style="width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;background:${u.color}">${initials(u.name)}</div>
+          <div>
+            <h3 style="margin:0">${escapeHtml(u.name)}</h3>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">${escapeHtml(u.role)}${u.admin?' · Admin':''} · ${u.id}</div>
+          </div>
+        </div>
+        <div class="meta-line">@${u.username} · Signed in to EoDB Assam Work Tracker</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;">
+          <div style="background:#f6f7fb;border-radius:12px;padding:12px;text-align:center;"><div style="font-size:20px;font-weight:700;">${tasks.length}</div><div style="font-size:11px;color:var(--muted);">Total tasks</div></div>
+          <div style="background:#f6f7fb;border-radius:12px;padding:12px;text-align:center;"><div style="font-size:20px;font-weight:700;">${open}</div><div style="font-size:11px;color:var(--muted);">Open</div></div>
+          <div style="background:#f6f7fb;border-radius:12px;padding:12px;text-align:center;"><div style="font-size:20px;font-weight:700;">${hrs.toFixed(1)}h</div><div style="font-size:11px;color:var(--muted);">Logged</div></div>
+        </div>
+        <div class="modal-actions">
+          <button data-action="export-json">Export JSON</button>
+          <button data-action="export-csv">Export CSV</button>
+          <button data-action="close-modal">Close</button>
+          <button class="primary" data-action="logout">Sign out</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function notificationsModal() {
+  const u = state.user;
+  const tasks = loadTasks().filter(t => t.userId === u.id);
+  const today = todayISO();
+  const overdue = tasks.filter(t => t.status !== 'done' && t.date < today);
+  const dueToday = tasks.filter(t => t.status !== 'done' && t.date === today);
+  const recent = [...tasks].sort((a,b) => (b.createdAt||0) - (a.createdAt||0)).slice(0, 5);
+  const item = (t, tag) => `
+    <div style="display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:#f6f7fb;border-radius:10px;margin-bottom:6px;">
+      <div style="min-width:0;">
+        <div style="font-size:13.5px;font-weight:600;color:var(--ink);">${escapeHtml(t.name)}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${fmtCardDate(t.date)} · ${({pending:'Pending',progress:'In progress',done:'Done'})[t.status]}</div>
+      </div>
+      <span class="pill" style="background:#fff;align-self:center;">${tag}</span>
+    </div>`;
+  const section = (label, list, tag) => list.length ? `
+    <div style="font-size:11.5px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px;">${label} (${list.length})</div>
+    ${list.map(t => item(t, tag)).join('')}
+  ` : '';
+  const empty = !overdue.length && !dueToday.length && !recent.length;
+  return `
+    <div class="modal-bg" data-close-modal>
+      <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+        <h3>Notifications</h3>
+        <div class="meta-line">Updates about your tasks</div>
+        ${empty ? `<div style="text-align:center;padding:30px 0;color:var(--muted);">You're all caught up.</div>` : ''}
+        ${section('Overdue', overdue, 'Overdue')}
+        ${section('Due today', dueToday, 'Today')}
+        ${section('Recently added', recent, 'New')}
+        <div class="modal-actions">
+          <button class="primary" data-action="close-modal">Done</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function editTaskModal(id) {
+  const t = loadTasks().find(x => x.id === id);
+  if (!t) return '';
+  return `
+    <div class="modal-bg" data-close-modal>
+      <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+        <h3>Edit task</h3>
+        <div class="meta-line">Created ${new Date(t.createdAt||Date.now()).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</div>
+        <form id="editForm" data-id="${t.id}">
+          <div class="row"><label>Task name</label><input name="name" required maxlength="120" value="${escapeAttr(t.name)}" /></div>
+          <div class="row"><label>Description</label><textarea name="description" maxlength="500">${escapeHtml(t.description||'')}</textarea></div>
+          <div class="row two">
+            <div><label>Status</label>
+              <select name="status">
+                <option value="pending" ${t.status==='pending'?'selected':''}>Pending</option>
+                <option value="progress" ${t.status==='progress'?'selected':''}>In Progress</option>
+                <option value="done" ${t.status==='done'?'selected':''}>Completed</option>
+              </select></div>
+            <div><label>Priority</label>
+              <select name="priority">
+                <option value="low" ${t.priority==='low'?'selected':''}>Low</option>
+                <option value="medium" ${t.priority==='medium'?'selected':''}>Medium</option>
+                <option value="high" ${t.priority==='high'?'selected':''}>High</option>
+              </select></div>
+          </div>
+          <div class="row two">
+            <div><label>Hours</label><input name="hours" type="number" step="0.25" min="0" max="24" value="${escapeAttr(t.hours||'')}" /></div>
+            <div><label>Date</label><input name="date" type="date" value="${escapeAttr(t.date||todayISO())}" required /></div>
+          </div>
+          <div class="row"><label>Notes</label><input name="notes" maxlength="200" value="${escapeAttr(t.notes||'')}" /></div>
+          <div class="modal-actions">
+            <button type="button" data-action="delete-task" data-id="${t.id}" style="margin-right:auto;color:var(--red);background:transparent;border:1px solid var(--rule-2);">Delete</button>
+            <button type="button" data-action="close-modal">Cancel</button>
+            <button type="submit" class="primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+function eodModal() {
+  const u = state.user;
+  const today = loadTasks().filter(t => t.userId === u.id && t.date === todayISO());
+  const done = today.filter(t => t.status === 'done');
+  const prog = today.filter(t => t.status === 'progress');
+  const pend = today.filter(t => t.status === 'pending');
+  const hrs  = today.reduce((s, t) => s + (parseFloat(t.hours) || 0), 0);
+  const body = `End-of-Day Work Summary
+${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+
+Officer:   ${u.name}
+ID:        ${u.id}
+Role:      ${u.role}
+Hours:     ${hrs.toFixed(1)}h logged
+
+────────────────────────────────────────
+
+COMPLETED (${done.length})
+${done.length ? done.map((t,i) => `  ${i+1}. ${t.name}${t.hours?` — ${t.hours}h`:''}${t.description?`\n     ${t.description}`:''}`).join('\n') : '  —'}
+
+IN PROGRESS (${prog.length})
+${prog.length ? prog.map((t,i) => `  ${i+1}. ${t.name}${t.notes?` (Note: ${t.notes})`:''}`).join('\n') : '  —'}
+
+PENDING (${pend.length})
+${pend.length ? pend.map((t,i) => `  ${i+1}. ${t.name}`).join('\n') : '  —'}
+
+────────────────────────────────────────
+Submitted via EoDB Assam Work Tracker.`;
+  return `
+    <div class="modal-bg" data-close-modal>
+      <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+        <h3>End-of-Day Summary</h3>
+        <div class="meta-line">${u.name} · ${todayISO()}</div>
+        <pre id="eodText">${escapeHtml(body)}</pre>
+        <div class="modal-actions">
+          <button data-action="close-modal">Close</button>
+          <button data-action="print-eod">Print</button>
+          <button class="primary" data-action="copy-eod">Copy</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ═══════════════════════ BINDINGS ═══════════════════════ */
+function bind() {
+  // login
+  const lf = document.getElementById('loginForm');
+  if (lf) lf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const submitBtn = lf.querySelector('.submit-btn');
+    const fd = new FormData(lf);
+    const u = (fd.get('username')||'').toString();
+    const p = (fd.get('password')||'').toString();
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in…'; }
+    const res = await Repo.login(u, p);
+    if (!res.ok) {
+      state.loginError = res.error;
+      render();
+      return;
+    }
+    state.user = res.user;
+    store.session = res.user;
+    state.loginError = '';
+    state.viewAs = 'me'; // default scope on every fresh sign-in
+    // Pull this user's tasks + chat now that they're signed in
+    store.loading.tasks = true; render();
+    store.tasks = await Repo.listTasks();
+    Repo._snapshot = store.tasks.map(t => ({ ...t }));
+    migrateTasks();
+    store.loading.tasks = false;
+    store.chatByUser[res.user.id] = await Repo.listChat(res.user.id);
+    state.chat = store.chatByUser[res.user.id];
+    render();
+    toast(`Welcome back, ${res.user.name.split(' ')[0]}.`, { variant: 'success' });
+  });
+
+  // actions
+  document.querySelectorAll('[data-action]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      const a = el.dataset.action;
+      if (a === 'logout') {
+        confirmDialog({ title: 'Sign out?', body: 'You will need to sign in again to access the dashboard.', confirmLabel: 'Sign out', danger: true }).then(async (ok) => {
+          if (!ok) return;
+          await Repo.logout();
+          state.user = null; store.session = null; store.tasks = []; Repo._snapshot = [];
+          state.view='today'; state.chat=[]; state.modal=null;
+          render(); toast('Signed out.', { variant: 'success' });
+        });
+      }
+      if (a === 'eod') { state.modal = eodModal(); render(); }
+      if (a === 'quick-add') { state.modal = quickAddModal(); render(); }
+      if (a === 'close-modal') { state.modal = null; render(); }
+      if (a === 'focus-ai') { state.mobileAiOpen = true; render(); setTimeout(()=>document.getElementById('aiInput')?.focus(), 50); }
+      if (a === 'toggle-ai') { state.mobileAiOpen = !state.mobileAiOpen; render(); }
+      if (a === 'notifications') { state.modal = notificationsModal(); render(); }
+      if (a === 'open-profile') { state.modal = profileModal(); render(); }
+      if (a === 'search-msgs') { searchMessages(); }
+      if (a === 'delete-task') {
+        const id = el.dataset.id;
+        confirmDialog({ title: 'Delete this task?', body: 'It will be removed from your dashboard. You can undo this for a few seconds.', confirmLabel: 'Delete', danger: true }).then(ok => {
+          if (!ok) return;
+          deleteTaskWithUndo(id); state.modal = null; render();
+        });
+      }
+      if (a === 'clear-chat') {
+        const proceed = !state.chat.length
+          ? Promise.resolve(true)
+          : confirmDialog({ title: 'Clear chat?', body: 'Your tasks are kept. Only the assistant conversation history is removed.', confirmLabel: 'Clear chat', danger: true });
+        proceed.then(ok => { if (!ok) return; state.chat = []; saveChat(state.user.id, state.chat); render(); toast('Chat cleared.'); });
+      }
+      if (a === 'copy-eod') {
+        const text = document.getElementById('eodText').innerText;
+        copyText(text).then(ok => toast(ok ? 'EOD summary copied to clipboard.' : 'Couldn\'t copy automatically — try ⌘/Ctrl + C.', { variant: ok ? 'success' : 'error' }));
+      }
+      if (a === 'print-eod') { window.print(); }
+      if (a === 'export-json') { exportTasksJSON(); }
+      if (a === 'export-csv')  { exportTasksCSV(); }
+      if (a === 'exit-scope')  { state.viewAs = 'me'; state.selectedIds.clear(); state.selectMode = false; render(); }
+    });
+  });
+  document.querySelectorAll('[data-close-modal]').forEach(el => el.addEventListener('click', () => { state.modal = null; render(); }));
+
+  // tabs
+  document.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => { state.view = el.dataset.tab; state.openMenu = null; render(); }));
+
+  // filters
+  document.querySelectorAll('[data-filter]').forEach(el => el.addEventListener('click', () => { state.filter = el.dataset.filter; render(); }));
+
+  // sort
+  const sortSel = document.getElementById('sortSelect');
+  if (sortSel) sortSel.addEventListener('change', (e) => { state.sort = e.target.value; render(); });
+
+  // admin view-as
+  const viewAsSel = document.getElementById('viewAsSelect');
+  if (viewAsSel) viewAsSel.addEventListener('change', (e) => {
+    state.viewAs = e.target.value;
+    state.selectedIds.clear(); state.selectMode = false;
+    render();
+  });
+
+  // team-view officer drill-in (admin clicks a person → see only their tasks)
+  document.querySelectorAll('[data-view-officer]').forEach(el => el.addEventListener('click', () => {
+    if (!state.user.admin) return;
+    state.viewAs = el.dataset.viewOfficer;
+    state.view = 'all';
+    state.filter = 'all';
+    state.selectedIds.clear(); state.selectMode = false;
+    render();
+    toast(`Viewing ${(PROFILES.find(p => p.id === el.dataset.viewOfficer)?.name || 'officer')}'s tasks.`, { variant: 'info' });
+  }));
+
+  // select-mode toggle + bulk actions
+  document.querySelectorAll('[data-action="toggle-select"]').forEach(el => el.addEventListener('click', () => {
+    state.selectMode = !state.selectMode;
+    if (!state.selectMode) state.selectedIds.clear();
+    render();
+  }));
+  document.querySelectorAll('[data-action="bulk-clear"]').forEach(el => el.addEventListener('click', () => { state.selectedIds.clear(); render(); }));
+  document.querySelectorAll('[data-action="bulk-done"], [data-action="bulk-pending"]').forEach(el => el.addEventListener('click', () => {
+    const target = el.dataset.action === 'bulk-done' ? 'done' : 'pending';
+    const tasks = loadTasks();
+    let n = 0;
+    tasks.forEach(t => { if (state.selectedIds.has(t.id)) { t.status = target; touch(t); n++; } });
+    saveTasks(tasks);
+    toast(`Updated ${n} task${n===1?'':'s'}.`, { variant: 'success' });
+    state.selectedIds.clear(); render();
+  }));
+  document.querySelectorAll('[data-action="bulk-delete"]').forEach(el => el.addEventListener('click', () => {
+    const ids = [...state.selectedIds]; if (!ids.length) return;
+    confirmDialog({ title: `Delete ${ids.length} task${ids.length===1?'':'s'}?`, body: 'This cannot be undone in bulk.', confirmLabel: 'Delete all', danger: true }).then(ok => {
+      if (!ok) return;
+      const tasks = loadTasks().filter(t => !state.selectedIds.has(t.id));
+      saveTasks(tasks);
+      toast(`Deleted ${ids.length} task${ids.length===1?'':'s'}.`, { variant: 'success' });
+      state.selectedIds.clear(); render();
+    });
+  }));
+  document.querySelectorAll('[data-select]').forEach(el => el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const id = el.dataset.select;
+    if (state.selectedIds.has(id)) state.selectedIds.delete(id); else state.selectedIds.add(id);
+    render();
+  }));
+
+  // layout
+  document.querySelectorAll('[data-layout]').forEach(el => el.addEventListener('click', () => { state.cardLayout = el.dataset.layout; render(); }));
+
+  // search — keep focus + caret
+  const sb = document.getElementById('searchBox');
+  if (sb) {
+    sb.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const next = document.getElementById('searchBox');
+      if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch {} }
+    });
+  }
+
+  // open edit modal when clicking a card (ignore clicks on action buttons inside)
+  document.querySelectorAll('[data-edit-task]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-menu], [data-task-action], .menu-pop, [data-select]')) return;
+      const id = el.dataset.editTask;
+      if (state.selectMode) {
+        if (state.selectedIds.has(id)) state.selectedIds.delete(id); else state.selectedIds.add(id);
+        render();
+        return;
+      }
+      state.modal = editTaskModal(id); state.openMenu = null; render();
+    });
+  });
+
+  // edit form
+  const ef = document.getElementById('editForm');
+  if (ef) ef.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(ef);
+    const id = ef.dataset.id;
+    const tasks = loadTasks();
+    const i = tasks.findIndex(t => t.id === id); if (i < 0) return;
+    const name = (fd.get('name')||'').toString().trim();
+    if (!name) { toast('Task name is required.', { variant: 'error' }); return; }
+    // Cap date at 1 year in the future
+    const dateVal = fd.get('date') || tasks[i].date;
+    const maxDate = new Date(); maxDate.setFullYear(maxDate.getFullYear() + 1);
+    if (new Date(dateVal) > maxDate) { toast('Date cannot be more than a year out.', { variant: 'error' }); return; }
+    tasks[i] = touch({ ...tasks[i],
+      name,
+      description: (fd.get('description')||'').toString().trim(),
+      status: fd.get('status') || tasks[i].status,
+      priority: fd.get('priority') || tasks[i].priority,
+      hours: fd.get('hours') || '',
+      date: fd.get('date') || tasks[i].date,
+      notes: (fd.get('notes')||'').toString().trim(),
+    });
+    saveTasks(tasks); state.modal = null; render();
+    toast('Task updated.', { variant: 'success' });
+  });
+
+  // card menu toggle
+  document.querySelectorAll('[data-menu]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.openMenu = state.openMenu === el.dataset.menu ? null : el.dataset.menu;
+      render();
+    });
+  });
+  document.addEventListener('click', () => { if (state.openMenu) { state.openMenu = null; render(); } }, { once: true });
+
+  // task actions
+  document.querySelectorAll('[data-task-action]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = el.dataset.id; const act = el.dataset.taskAction;
+      const tasks = loadTasks();
+      const i = tasks.findIndex(t => t.id === id); if (i < 0) return;
+      if (act === 'delete') {
+        confirmDialog({ title: 'Delete this task?', body: 'You can undo for a few seconds.', confirmLabel: 'Delete', danger: true }).then(ok => {
+          if (!ok) return;
+          deleteTaskWithUndo(id); state.openMenu = null; render();
+        });
+        return;
+      }
+      if (act === 'done')          { tasks[i].status = 'done'; toast(`Marked "${tasks[i].name}" complete.`, { variant: 'success', duration: 2500 }); }
+      else if (act === 'reopen')   { tasks[i].status = 'progress'; }
+      else if (act === 'progress') { tasks[i].status = 'progress'; }
+      else if (act === 'pending')  { tasks[i].status = 'pending'; }
+      touch(tasks[i]);
+      saveTasks(tasks); state.openMenu = null; render();
+    });
+  });
+
+  // quick add composer
+  const f = document.getElementById('composeForm');
+  if (f) f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(f);
+    const name = (fd.get('name')||'').toString().trim();
+    if (!name) { toast('Task name is required.', { variant: 'error' }); return; }
+    const dateVal = fd.get('date') || todayISO();
+    const maxDate = new Date(); maxDate.setFullYear(maxDate.getFullYear() + 1);
+    if (new Date(dateVal) > maxDate) { toast('Date cannot be more than a year out.', { variant: 'error' }); return; }
+    const tasks = loadTasks();
+    // If admin is viewing a specific officer, create the task on their behalf.
+    const targetUserId = (state.user.admin && state.viewAs && state.viewAs !== 'me' && state.viewAs !== 'all')
+      ? state.viewAs
+      : state.user.id;
+    const mineCount = tasks.filter(x => x.userId === targetUserId).length;
+    tasks.push(touch({
+      id: newId(), userId: targetUserId,
+      name,
+      description: (fd.get('description')||'').toString().trim(),
+      status: fd.get('status') || 'pending',
+      priority: fd.get('priority') || 'medium',
+      hours: fd.get('hours') || '',
+      date: dateVal,
+      color: CARD_COLORS[mineCount % CARD_COLORS.length],
+      notes: (fd.get('notes')||'').toString().trim(),
+      createdAt: now(),
+    }));
+    saveTasks(tasks); state.modal = null; render();
+    toast(`Task added.`, { variant: 'success' });
+  });
+
+  // ai form
+  const af = document.getElementById('aiForm');
+  if (af) {
+    const ta = document.getElementById('aiInput');
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); af.requestSubmit(); }
+    });
+    af.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const msg = ta.value.trim(); if (!msg || state.aiBusy) return;
+      ta.value = ''; callAI(msg);
+    });
+  }
+  document.querySelectorAll('[data-suggest]').forEach(el => el.addEventListener('click', () => { if (!state.aiBusy) callAI(el.dataset.suggest); }));
+
+  // ── Idle session timeout (30 min) ──
+  if (!window.__idleBound) {
+    window.__idleBound = true;
+    const IDLE_MS = 30 * 60 * 1000;
+    const WARN_MS = 28 * 60 * 1000;
+    let lastActivity = Date.now(); let warned = false;
+    const reset = () => { lastActivity = Date.now(); warned = false; };
+    ['mousemove','keydown','click','touchstart','scroll','focus'].forEach(ev => document.addEventListener(ev, reset, { passive: true }));
+    setInterval(() => {
+      if (!state.user) return;
+      const idle = Date.now() - lastActivity;
+      if (idle >= IDLE_MS) {
+        Repo.logout().finally(() => {
+          state.user = null; store.session = null; store.tasks = []; Repo._snapshot = [];
+          state.view='today'; state.chat=[]; state.modal=null;
+          render();
+          toast('Signed out for inactivity.', { variant: 'info', duration: 6000 });
+        });
+      } else if (idle >= WARN_MS && !warned) {
+        warned = true;
+        toast('You\'ll be signed out in 2 minutes for inactivity.', { variant: 'error', duration: 8000, actionLabel: 'Stay signed in', onAction: reset });
+      }
+    }, 30000);
+  }
+
+  // global shortcuts
+  if (!window.__shortcutsBound) {
+    window.__shortcutsBound = true;
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const sb = document.getElementById('searchBox'); if (sb) sb.focus();
+      }
+      if (e.key === 'Escape') {
+        if (state.modal) { state.modal = null; render(); }
+        else if (state.mobileAiOpen) { state.mobileAiOpen = false; render(); }
+      }
+    });
+  }
+
+  // modal focus trap
+  const modalEl = document.querySelector('.modal-bg .modal');
+  if (modalEl && !modalEl.__trapBound) {
+    modalEl.__trapBound = true;
+    const focusables = () => modalEl.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    modalEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const f = Array.from(focusables()); if (!f.length) return;
+      const first = f[0], last = f[f.length-1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  }
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+/* ─────────── Download helpers ─────────── */
+function downloadBlob(filename, mime, content) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function exportTasksJSON() {
+  const u = state.user;
+  const tasks = loadTasks().filter(t => t.userId === u.id);
+  const payload = { exportedAt: new Date().toISOString(), user: { id: u.id, name: u.name, role: u.role }, count: tasks.length, tasks };
+  downloadBlob(`eodb-tasks-${u.id}-${todayISO()}.json`, 'application/json', JSON.stringify(payload, null, 2));
+  toast(`Exported ${tasks.length} task${tasks.length===1?'':'s'} as JSON.`, { variant: 'success' });
+}
+function exportTasksCSV() {
+  const u = state.user;
+  const tasks = loadTasks().filter(t => t.userId === u.id);
+  const cols = ['date','name','status','priority','hours','description','notes','createdAt'];
+  const esc = (v) => {
+    const s = v == null ? '' : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
+  };
+  const rows = [cols.join(',')].concat(tasks.map(t => cols.map(c => esc(c === 'createdAt' ? new Date(t.createdAt||0).toISOString() : t[c])).join(',')));
+  downloadBlob(`eodb-tasks-${u.id}-${todayISO()}.csv`, 'text/csv;charset=utf-8', rows.join('\n'));
+  toast(`Exported ${tasks.length} task${tasks.length===1?'':'s'} as CSV.`, { variant: 'success' });
+}
+
+/* ─────────── Toast + confirm system ─────────── */
+function toast(message, opts = {}) {
+  const { variant = 'info', duration = 3500, actionLabel = null, onAction = null } = opts;
+  const host = document.getElementById('toasts'); if (!host) return;
+  const el = document.createElement('div');
+  el.className = `toast ${variant}`;
+  el.setAttribute('role', variant === 'error' ? 'alert' : 'status');
+  el.innerHTML = `<span>${escapeHtml(message)}</span>` + (actionLabel ? `<button type="button">${escapeHtml(actionLabel)}</button>` : '');
+  const dismiss = () => { el.classList.add('leaving'); setTimeout(() => el.remove(), 220); };
+  if (actionLabel) {
+    el.querySelector('button').addEventListener('click', () => { try { onAction && onAction(); } finally { dismiss(); } });
+  }
+  host.appendChild(el);
+  const t = setTimeout(dismiss, duration);
+  el.addEventListener('click', (e) => { if (e.target.tagName !== 'BUTTON') { clearTimeout(t); dismiss(); } });
+}
+
+function confirmDialog({ title = 'Are you sure?', body = '', confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false } = {}) {
+  return new Promise((resolve) => {
+    state.modal = `
+      <div class="modal-bg" data-confirm-dismiss>
+        <div class="modal confirm" onclick="event.stopPropagation()" role="alertdialog" aria-modal="true">
+          <h3>${escapeHtml(title)}</h3>
+          ${body ? `<p>${escapeHtml(body)}</p>` : ''}
+          <div class="modal-actions">
+            <button type="button" data-confirm-cancel>${escapeHtml(cancelLabel)}</button>
+            <button type="button" class="${danger?'danger':'primary'}" data-confirm-ok autofocus>${escapeHtml(confirmLabel)}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    render();
+    const cleanup = (val) => { state.modal = null; render(); resolve(val); };
+    document.querySelectorAll('[data-confirm-dismiss], [data-confirm-cancel]').forEach(b => b.addEventListener('click', () => cleanup(false)));
+    document.querySelectorAll('[data-confirm-ok]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); cleanup(true); }));
+    document.querySelector('[data-confirm-ok]')?.focus();
+  });
+}
+
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch { return false; }
+}
+
+function searchMessages() {
+  const q = (prompt('Search assistant messages for…') || '').trim().toLowerCase();
+  if (!q) return;
+  const match = state.chat.findIndex(m => (m.content || m.label || '').toLowerCase().includes(q));
+  if (match < 0) { toast(`No messages match "${q}".`, { variant: 'info' }); return; }
+  setTimeout(() => {
+    const rows = document.querySelectorAll('#aiMsgs .msg-row');
+    if (rows[match]) { rows[match].scrollIntoView({ behavior: 'smooth', block: 'center' }); rows[match].style.outline = '2px solid var(--c-blue-d)'; setTimeout(() => rows[match].style.outline = '', 1600); }
+  }, 30);
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+function capitalize(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+/* ─────────── BOOT (Supabase-backed) ───────────
+   1. Ask supabase-js for the persisted session.
+   2. If signed in, load profiles, hydrate state.user, fetch tasks + chat.
+   3. Re-render whenever auth state changes (e.g. token refresh / sign-out). */
+async function boot() {
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      await Repo.loadProfiles();
+      const profile = PROFILES.find(p => p.id === session.user.id);
+      if (profile) {
+        state.user = profile;
+        store.session = profile;
+        store.tasks = await Repo.listTasks();
+        Repo._snapshot = store.tasks.map(t => ({ ...t }));
+        migrateTasks();
+        store.chatByUser[profile.id] = await Repo.listChat(profile.id);
+        state.chat = store.chatByUser[profile.id];
+      }
+    }
+  } catch (err) {
+    console.error('Boot failed', err);
+    state.bootError = err.message || 'Failed to load your dashboard.';
+  } finally {
+    store.loading.tasks = false;
+    render();
+  }
+
+  // React to sign-out from another tab / token expiry
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' && state.user) {
+      state.user = null; store.session = null; store.tasks = []; state.chat = [];
+      state.modal = null; render();
+    }
+  });
+}
+boot();
+</script>
+</body>
+</html>
